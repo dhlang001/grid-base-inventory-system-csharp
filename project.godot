@@ -11,13 +11,9 @@ config_version=5
 [application]
 
 config/name="grid-base-inventory-system-csharp"
-run/main_scene="uid://cld1mi0t1l8q7"
-config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
+run/main_scene="uid://dsog0gfwhvond"
+config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
-
-[autoload]
-
-GbisController="*uid://dqtb51pvr3lr2"
 
 [dotnet]
 

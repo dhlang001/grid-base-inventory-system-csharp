@@ -32,5 +32,6 @@ public class GameArchitecture : Architecture<GameArchitecture>
 		#region 注册 Utility
 
 		#endregion
+
 	}
 }

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3 uid="uid://cq0t5tnyb46y7"]
+
+[ext_resource type="Texture2D" uid="uid://dee83vexb4iqj" path="res://GBIS_CSharp_demos/assets/test_item_icons/jewel.png" id="1_jjoo7"]
+[ext_resource type="Script" uid="uid://crgptmh30c05g" path="res://addons/grid-base-inventory-system-csharp/core/ResourceObjects/Item/StackableDataResource.cs" id="2_jjoo7"]
+
+[resource]
+script = ExtResource("2_jjoo7")
+StackSize = 5
+CurrentAmount = 5
+ItemName = "Bless Jewel"
+Type = "JEWEL"
+Icon = ExtResource("1_jjoo7")

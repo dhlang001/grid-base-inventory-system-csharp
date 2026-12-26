@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3 uid="uid://ce4ddmxwi6jev"]
+
+[ext_resource type="Texture2D" uid="uid://h387k1xiin2o" path="res://GBIS_CSharp_demos/assets/test_item_icons/boots.png" id="1_2im60"]
+[ext_resource type="Material" uid="uid://du4t05r3sodcb" path="res://GBIS_CSharp_demos/materials/equipment_glow.tres" id="2_tlo8q"]
+[ext_resource type="Script" uid="uid://dxoh401tbcqg0" path="res://addons/grid-base-inventory-system-csharp/core/ResourceObjects/Item/EquipmentDataResource.cs" id="3_efrdy"]
+
+[resource]
+script = ExtResource("3_efrdy")
+ItemName = "Test Boots"
+Type = "BOOTS"
+Icon = ExtResource("1_2im60")
+Columns = 2
+Rows = 2
+Material = ExtResource("2_tlo8q")

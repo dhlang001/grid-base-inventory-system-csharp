@@ -1,0 +1,250 @@
+[gd_scene format=3 uid="uid://wxpgg74bd1yh"]
+
+[ext_resource type="Script" uid="uid://wvh3gmfisx10" path="res://GBIS_CSharp_demos/4_change_data_source/ChangeDataSourceDemoController.cs" id="1_npxgu"]
+[ext_resource type="Script" uid="uid://h0jscnkxg8nu" path="res://addons/grid-base-inventory-system-csharp/core/ResourceObjects/Item/ItemDataResource.cs" id="2_qpt3t"]
+[ext_resource type="Script" uid="uid://dsn6cmkein0tf" path="res://addons/grid-base-inventory-system-csharp/core/Controller/Item/DropAreaController.cs" id="2_r5i8l"]
+[ext_resource type="Resource" uid="uid://cfaqbggan1oc1" path="res://GBIS_CSharp_demos/resources/consumable_1.tres" id="3_fo70w"]
+[ext_resource type="Script" uid="uid://clhhwim61qe0j" path="res://addons/grid-base-inventory-system-csharp/core/Controller/Container/Inventory/InventoryController.cs" id="3_wdhmk"]
+[ext_resource type="PackedScene" uid="uid://br4311shes2x7" path="res://GBIS_CSharp_demos/item_info/item_info.tscn" id="4_3yb58"]
+[ext_resource type="Resource" uid="uid://ce4ddmxwi6jev" path="res://GBIS_CSharp_demos/resources/equipment_1.tres" id="4_snvts"]
+[ext_resource type="Resource" uid="uid://cq0t5tnyb46y7" path="res://GBIS_CSharp_demos/resources/stackable_1.tres" id="5_2rwun"]
+[ext_resource type="Script" uid="uid://cvpen8oxv0tb" path="res://addons/grid-base-inventory-system-csharp/core/Controller/Item/MovingItemController.cs" id="6_moving"]
+
+[node name="ChangeDataSource" type="Control" unique_id=2135240967 node_paths=PackedStringArray("Inventory", "Storage", "InventoryView")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_npxgu")
+Items = Array[ExtResource("2_qpt3t")]([ExtResource("3_fo70w"), ExtResource("4_snvts"), ExtResource("5_2rwun")])
+Inventory = NodePath("Inventory")
+Storage = NodePath("Storage")
+InventoryView = NodePath("Inventory/InventoryView")
+
+[node name="DropAreaView" type="Control" parent="." unique_id=2082275969]
+visible = false
+anchors_preset = 0
+offset_right = 1920.0
+offset_bottom = 1017.0
+script = ExtResource("2_r5i8l")
+
+[node name="Inventory" type="ColorRect" parent="." unique_id=478731494]
+layout_mode = 0
+offset_left = 412.0
+offset_top = 97.0
+offset_right = 750.0
+offset_bottom = 555.0
+color = Color(0.17027, 0.17027, 0.17027, 1)
+
+[node name="InventoryView" type="Control" parent="Inventory" unique_id=886267692]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -159.5
+offset_top = -393.0
+offset_right = 160.5
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("3_wdhmk")
+ContainerName = "demo4_inventory"
+ContainerColumns = 10
+ContainerRows = 12
+StackNumFontSize = 12
+StackNumMargin = 2
+StackNumColor = Color(0.856916, 0.880705, 0.757161, 1)
+
+[node name="InventoryView2" type="Control" parent="Inventory" unique_id=1043066609]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -296.0
+offset_top = -146.0
+offset_right = -176.0
+offset_bottom = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+script = ExtResource("3_wdhmk")
+ContainerName = "demo4_inventory"
+ContainerColumns = 10
+ContainerRows = 12
+BaseSize = 12
+StackNumFontSize = 4
+StackNumMargin = 1
+
+[node name="Label" type="Label" parent="Inventory" unique_id=378702868]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -83.0
+offset_right = 83.0
+offset_bottom = 64.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 32
+text = "Inventory"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ButtonCloseInventory" type="Button" parent="Inventory" unique_id=1377370716]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -69.0
+offset_top = 9.0
+offset_right = -10.0
+offset_bottom = 54.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 28
+text = "X"
+
+[node name="Storage" type="ColorRect" parent="." unique_id=734899901]
+layout_mode = 0
+offset_left = 768.0
+offset_top = 97.0
+offset_right = 1055.0
+offset_bottom = 429.0
+color = Color(0.17027, 0.17027, 0.17027, 1)
+
+[node name="StorageView" type="Control" parent="Storage" unique_id=1507124146]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -128.0
+offset_top = -96.0
+offset_right = 128.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_wdhmk")
+ContainerName = "demo4_storage"
+ContainerColumns = 8
+ContainerRows = 8
+GridBorderColor = Color(0.741829, 0.728659, 0.855877, 1)
+GirdBackgroundColorEmpty = Color(0.251759, 0.44292, 0.364007, 1)
+StackNumFontSize = 12
+StackNumMargin = 2
+StackNumColor = Color(0.856916, 0.880705, 0.757161, 1)
+
+[node name="Label" type="Label" parent="Storage" unique_id=132546063]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -112.0
+offset_top = 3.0
+offset_right = 112.0
+offset_bottom = 55.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 32
+text = "Storage"
+horizontal_alignment = 1
+
+[node name="ButtonCloseStorage" type="Button" parent="Storage" unique_id=1036121376]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -67.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 55.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 28
+text = "X"
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1643229131]
+layout_mode = 1
+offset_left = 38.0
+offset_top = 97.0
+offset_right = 176.0
+offset_bottom = 268.0
+
+[node name="ButtonToggleInventory" type="Button" parent="VBoxContainer" unique_id=2010855563]
+layout_mode = 2
+text = "Toggle Inventory"
+
+[node name="ButtonToggleStorage" type="Button" parent="VBoxContainer" unique_id=638996097]
+layout_mode = 2
+text = "Toggle Storage"
+
+[node name="ButtonAddTestItems" type="Button" parent="VBoxContainer" unique_id=132438445]
+layout_mode = 2
+text = "Add Test Items"
+
+[node name="ButtonSave" type="Button" parent="VBoxContainer" unique_id=855032012]
+layout_mode = 2
+text = "Save Game"
+
+[node name="ButtonLoad" type="Button" parent="VBoxContainer" unique_id=1441786900]
+layout_mode = 2
+text = "Load Game"
+
+[node name="Label" type="Label" parent="." unique_id=1832206699]
+layout_mode = 0
+offset_left = 92.0
+offset_top = 562.0
+offset_right = 638.0
+offset_bottom = 611.0
+text = "The small inventory and big inventory share the same name,
+so they mirror each other."
+
+[node name="Label2" type="Label" parent="." unique_id=1272783464]
+layout_mode = 0
+offset_left = 356.0
+offset_top = 12.0
+offset_right = 918.0
+offset_bottom = 61.0
+text = "Shift + right click to quick move item
+Middle mouse button to split stackable items
+Right mouse button to use consumable items"
+
+[node name="ItemInfo" parent="." unique_id=1728091817 instance=ExtResource("4_3yb58")]
+layout_mode = 0
+offset_left = 42.0
+offset_top = 327.0
+offset_right = 184.0
+offset_bottom = 373.0
+
+[node name="ButtonChangeToInv" type="Button" parent="." unique_id=1140628534]
+layout_mode = 0
+offset_left = 235.0
+offset_top = 98.0
+offset_right = 403.0
+offset_bottom = 129.0
+text = "Change To Inventory"
+
+[node name="ButtonChangeToStorage" type="Button" parent="." unique_id=1023959527]
+layout_mode = 0
+offset_left = 235.0
+offset_top = 138.0
+offset_right = 403.0
+offset_bottom = 169.0
+text = "Change To Storage"
+
+[node name="MovingItemController" type="Node" parent="." unique_id=29464918]
+script = ExtResource("6_moving")
+
+[connection signal="pressed" from="Inventory/ButtonCloseInventory" to="." method="_on_button_close_inventory_pressed"]
+[connection signal="pressed" from="Storage/ButtonCloseStorage" to="." method="_on_button_close_storage_pressed"]
+[connection signal="pressed" from="VBoxContainer/ButtonToggleInventory" to="." method="_on_button_toggle_inventory_pressed"]
+[connection signal="pressed" from="VBoxContainer/ButtonToggleStorage" to="." method="_on_button_toggle_storage_pressed"]
+[connection signal="pressed" from="VBoxContainer/ButtonAddTestItems" to="." method="_on_button_add_test_items_pressed"]
+[connection signal="pressed" from="VBoxContainer/ButtonSave" to="." method="_on_button_save_pressed"]
+[connection signal="pressed" from="VBoxContainer/ButtonLoad" to="." method="_on_button_load_pressed"]
+[connection signal="pressed" from="ButtonChangeToInv" to="." method="_on_button_change_to_inv_pressed"]
+[connection signal="pressed" from="ButtonChangeToStorage" to="." method="_on_button_change_to_storage_pressed"]

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3 uid="uid://cfaqbggan1oc1"]
+
+[ext_resource type="Texture2D" uid="uid://tlkilfmuuy0q" path="res://GBIS_CSharp_demos/assets/test_item_icons/bottle.png" id="1_sexac"]
+[ext_resource type="Script" uid="uid://dfw5oyft01hda" path="res://addons/grid-base-inventory-system-csharp/core/ResourceObjects/Item/ConsumableDataResource.cs" id="2_sexac"]
+
+[resource]
+script = ExtResource("2_sexac")
+StackSize = 5
+CurrentAmount = 3
+ItemName = "Healing Potion"
+Type = "POTION"
+Icon = ExtResource("1_sexac")
+Rows = 2
