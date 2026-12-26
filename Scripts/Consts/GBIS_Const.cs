@@ -33,11 +33,11 @@ public static class GBIS_Const
 	public const string DefaultSaveFolder = "res://Plugins/GBIS/saves/";
 
 	/// <summary>
-	/// ContainerData保存时的前缀
+	/// ContainerDataResource保存时的前缀
 	/// </summary>
 	public const string Prefix_ContainerData = "container_";
 	/// <summary>
-	/// EquipmentSlotData保存时的前缀
+	/// EquipmentSlotDataResource保存时的前缀
 	/// </summary>
 	public const string Prefix_EquipmentSlotData = "equipment_slot_";
 

@@ -6,7 +6,7 @@ using System;
 public partial class SimpleInventoryController : Control, IController
 {
 
-	[Export] public Godot.Collections.Array<ItemData> Items { get; set; } = new Godot.Collections.Array<ItemData>();
+	[Export] public Godot.Collections.Array<ItemDataResource> Items { get; set; } = new Godot.Collections.Array<ItemDataResource>();
 
 	[Export] public ColorRect inventory { get; set; }
 
@@ -48,8 +48,8 @@ public partial class SimpleInventoryController : Control, IController
 			if (GD.RandRange(1, 100) > 50)
 			{
 				var newItem = item.Duplicate();
-				((ItemData)newItem).ShaderParams = new Godot.Collections.Dictionary<string, Variant> { { "enable_enhance", true } };
-				this.GetSystem<GBIS_System>().AddItem("demo1_inventory", newItem as ItemData);
+				((ItemDataResource)newItem).ShaderParams = new Godot.Collections.Dictionary<string, Variant> { { "enable_enhance", true } };
+				this.GetSystem<GBIS_System>().AddItem("demo1_inventory", newItem as ItemDataResource);
 			}
 			else
 			{

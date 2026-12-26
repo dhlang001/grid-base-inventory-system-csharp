@@ -8,13 +8,13 @@ namespace GridBaseInventorySystem;
 public partial class ContainerModel : AbstractModel
 {
 	/// <summary>
-	/// ContainerResourceObject 实例
+	/// ContainerSaveDataResource 实例
 	/// </summary>
-	public ContainerResourceObject ContainerResourceObject { get; set; }
+	public ContainerSaveDataResource ContainerSaveDataResource { get; set; }
 
 	protected override void OnInit()
 	{
-		ContainerResourceObject ??= new ContainerResourceObject();
+		ContainerSaveDataResource ??= new ContainerSaveDataResource();
 	}
 
 	/// <summary>
@@ -25,14 +25,14 @@ public partial class ContainerModel : AbstractModel
 	/// <param name="rows"></param>
 	/// <param name="avilableTypes"></param>
 	/// <returns></returns>
-	public ContainerData AddContainer(string invName, int columns, int rows, Array<string> avilableTypes)
+	public ContainerDataResource AddContainer(string invName, int columns, int rows, Array<string> avilableTypes)
 	{
 		var inv = GetContainer(invName);
 		if (inv == null)
 		{
-			var newContainer = new ContainerData();
+			var newContainer = new ContainerDataResource();
 			newContainer.Init(invName, columns, rows, avilableTypes);
-			ContainerResourceObject.ContainerDataMap[invName] = newContainer;
+			ContainerSaveDataResource.ContainerDataMap[invName] = newContainer;
 			return newContainer;
 		}
 		return inv;
@@ -43,9 +43,9 @@ public partial class ContainerModel : AbstractModel
 	/// </summary>
 	/// <param name="invName"></param>
 	/// <returns></returns>
-	public ContainerData GetContainer(string invName)
+	public ContainerDataResource GetContainer(string invName)
 	{
-		return ContainerResourceObject.ContainerDataMap.TryGetValue(invName, out var data) ? data : null;
+		return ContainerSaveDataResource.ContainerDataMap.TryGetValue(invName, out var data) ? data : null;
 	}
 
 	/// <summary>
@@ -55,13 +55,13 @@ public partial class ContainerModel : AbstractModel
 	/// <param name="targetInvName"></param>
 	public void AddQuickMoveRelation(string invName, string targetInvName)
 	{
-		if (ContainerResourceObject.QuickMoveRelationsMap.ContainsKey(invName))
+		if (ContainerSaveDataResource.QuickMoveRelationsMap.ContainsKey(invName))
 		{
-			ContainerResourceObject.QuickMoveRelationsMap[invName].Add(targetInvName);
+			ContainerSaveDataResource.QuickMoveRelationsMap[invName].Add(targetInvName);
 		}
 		else
 		{
-			ContainerResourceObject.QuickMoveRelationsMap[invName] = new Array<string> { targetInvName };
+			ContainerSaveDataResource.QuickMoveRelationsMap[invName] = new Array<string> { targetInvName };
 		}
 	}
 
@@ -72,9 +72,9 @@ public partial class ContainerModel : AbstractModel
 	/// <param name="targetInvName"></param>
 	public void RemoveQuickMoveRelation(string invName, string targetInvName)
 	{
-		if (ContainerResourceObject.QuickMoveRelationsMap.ContainsKey(invName))
+		if (ContainerSaveDataResource.QuickMoveRelationsMap.ContainsKey(invName))
 		{
-			ContainerResourceObject.QuickMoveRelationsMap[invName].Remove(targetInvName);
+			ContainerSaveDataResource.QuickMoveRelationsMap[invName].Remove(targetInvName);
 		}
 	}
 
@@ -85,6 +85,6 @@ public partial class ContainerModel : AbstractModel
 	/// <returns></returns>
 	public Array<string> GetQuickMoveRelations(string invName)
 	{
-		return ContainerResourceObject.QuickMoveRelationsMap.TryGetValue(invName, out var relations) ? relations : new Array<string>();
+		return ContainerSaveDataResource.QuickMoveRelationsMap.TryGetValue(invName, out var relations) ? relations : new Array<string>();
 	}
 }

@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://dsog0gfwhvond"]
 
 [ext_resource type="Script" uid="uid://bkarglgkijmea" path="res://Scripts/Controller/SimpleInventoryController.cs" id="1_hx8vv"]
-[ext_resource type="Script" uid="uid://h0jscnkxg8nu" path="res://Scripts/ResourceObject/Item/ItemData.cs" id="2_sgum7"]
+[ext_resource type="Script" uid="uid://h0jscnkxg8nu" path="res://Scripts/DataResource/Item/ItemDataResource.cs" id="2_sgum7"]
 [ext_resource type="Resource" uid="uid://cfaqbggan1oc1" path="res://Resources/consumable_1.tres" id="3_nkpi0"]
 [ext_resource type="Resource" uid="uid://ce4ddmxwi6jev" path="res://Resources/equipment_1.tres" id="4_d0q5i"]
 [ext_resource type="Resource" uid="uid://cq0t5tnyb46y7" path="res://Resources/stackable_1.tres" id="5_7li87"]
-[ext_resource type="Script" uid="uid://dsn6cmkein0tf" path="res://Scripts/View/Item/DropAreaView.cs" id="6_sgum7"]
-[ext_resource type="Script" uid="uid://clhhwim61qe0j" path="res://Scripts/View/Container/Inventory/InventoryView.cs" id="7_nkpi0"]
+[ext_resource type="Script" uid="uid://dsn6cmkein0tf" path="res://Scripts/Controller/Item/DropAreaController.cs" id="6_sgum7"]
+[ext_resource type="Script" uid="uid://clhhwim61qe0j" path="res://Scripts/Controller/Container/Inventory/InventoryController.cs" id="7_nkpi0"]
 [ext_resource type="PackedScene" uid="uid://br4311shes2x7" path="res://Prefabs/item_info.tscn" id="8_hx8vv"]
 
 [node name="SimpleInventory" type="Control" unique_id=279983540 node_paths=PackedStringArray("inventory", "storage")]
@@ -21,7 +21,7 @@ Items = Array[ExtResource("2_sgum7")]([ExtResource("3_nkpi0"), ExtResource("4_d0
 inventory = NodePath("Inventory")
 storage = NodePath("Storage")
 
-[node name="DropAreaView" type="Control" parent="." unique_id=985002239]
+[node name="DropAreaController" type="Control" parent="." unique_id=985002239]
 visible = false
 anchors_preset = 0
 offset_right = 1920.0
@@ -36,7 +36,7 @@ offset_right = 558.0
 offset_bottom = 555.0
 color = Color(0.17027, 0.17027, 0.17027, 1)
 
-[node name="InventoryView" type="Control" parent="Inventory" unique_id=1617360818]
+[node name="InventoryController" type="Control" parent="Inventory" unique_id=1617360818]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -113,7 +113,7 @@ offset_right = 1096.0
 offset_bottom = 555.0
 color = Color(0.17027, 0.17027, 0.17027, 1)
 
-[node name="InventoryView" type="Control" parent="Storage" unique_id=409439288]
+[node name="InventoryController" type="Control" parent="Storage" unique_id=409439288]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5

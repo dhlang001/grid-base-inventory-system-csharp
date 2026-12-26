@@ -11,11 +11,11 @@ public class EquipmentModel : AbstractModel
 	/// <summary>
 	/// Equipment存储对象实例
 	/// </summary>
-	public EquipmentResourceObject EquipmentResourceObject { get; set; }
+	public EquipmentSaveDataResource EquipmentSaveDataResource { get; set; }
 
 	protected override void OnInit()
 	{
-		EquipmentResourceObject ??= new EquipmentResourceObject();
+		EquipmentSaveDataResource ??= new EquipmentSaveDataResource();
 	}
 
 	/// <summary>
@@ -23,9 +23,9 @@ public class EquipmentModel : AbstractModel
 	/// </summary>
 	/// <param name="slotName"></param>
 	/// <returns></returns>
-	public EquipmentSlotData GetSlot(string slotName)
+	public EquipmentSlotDataResource GetSlot(string slotName)
 	{
-		return EquipmentResourceObject.SlotDataMap.TryGetValue(slotName, out var data) ? data : null;
+		return EquipmentSaveDataResource.SlotDataMap.TryGetValue(slotName, out var data) ? data : null;
 	}
 
 	/// <summary>
@@ -39,9 +39,9 @@ public class EquipmentModel : AbstractModel
 		var slot = GetSlot(slotName);
 		if (slot == null)
 		{
-			var newSlot = new EquipmentSlotData();
+			var newSlot = new EquipmentSlotDataResource();
 			newSlot.Init(slotName, avilableTypes);
-			EquipmentResourceObject.SlotDataMap[slotName] = newSlot;
+			EquipmentSaveDataResource.SlotDataMap[slotName] = newSlot;
 			return true;
 		}
 		return false;
@@ -52,9 +52,9 @@ public class EquipmentModel : AbstractModel
 	/// </summary>
 	/// <param name="itemData"></param>
 	/// <returns></returns>
-	public EquipmentSlotData TryEquip(ItemData itemData)
+	public EquipmentSlotDataResource TryEquip(ItemDataResource itemData)
 	{
-		foreach (var slot in EquipmentResourceObject.SlotDataMap.Values)
+		foreach (var slot in EquipmentSaveDataResource.SlotDataMap.Values)
 		{
 			if (GameArchitecture.Interface.GetModel<GBIS_Model>().OpenedEquipmentSlots.Contains(slot.SlotName) && slot.Equip(itemData))
 			{

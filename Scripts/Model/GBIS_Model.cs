@@ -13,7 +13,7 @@ public class GBIS_Model : AbstractModel
 	#region 配置字段
 
 	/// <summary>
-	/// 物品的 Material，如果不为空，则 ItemView 在创建时会给物品附加这个材质
+	/// 物品的 Material，如果不为空，则 ItemController 在创建时会给物品附加这个材质
 	/// </summary>
 	public ShaderMaterial ItemMaterial { get; set; }
 

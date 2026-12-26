@@ -13,7 +13,7 @@ public sealed class GBIS_Events { }
 public struct SigInvItemAddedEvent
 {
 	public string invName;
-	public ItemData itemData;
+	public ItemDataResource itemData;
 	public Array<Vector2I> grids;
 }
 
@@ -23,7 +23,7 @@ public struct SigInvItemAddedEvent
 public struct SigInvItemRemovedEvent
 {
 	public string invName;
-	public ItemData itemData;
+	public ItemDataResource itemData;
 }
 
 /// <summary>
@@ -67,7 +67,7 @@ public struct SigSlotRefreshEvent
 public struct SigSlotItemEquippedEvent
 {
 	public string slotName;
-	public ItemData itemData;
+	public ItemDataResource itemData;
 }
 
 /// <summary>
@@ -76,7 +76,7 @@ public struct SigSlotItemEquippedEvent
 public struct SigSlotItemUnequippedEvent
 {
 	public string slotName;
-	public ItemData itemData;
+	public ItemDataResource itemData;
 }
 #endregion
 
@@ -87,7 +87,7 @@ public struct SigSlotItemUnequippedEvent
 /// </summary>
 public struct SigItemFocusedEvent
 {
-	public ItemData itemData;
+	public ItemDataResource itemData;
 	public string containerName;
 }
 
@@ -96,6 +96,6 @@ public struct SigItemFocusedEvent
 /// </summary>
 public struct SigItemFocusLostEvent
 {
-	public ItemData itemData;
+	public ItemDataResource itemData;
 }
 #endregion
