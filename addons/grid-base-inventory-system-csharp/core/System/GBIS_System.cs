@@ -9,7 +9,15 @@ namespace GridBaseInventorySystem;
 /// </summary>
 public partial class GBIS_System : AbstractSystem
 {
-	protected override void OnInit() { }
+
+	#region QFramework基本
+
+	protected override void OnInit()
+	{
+
+	}
+
+	#endregion
 
 	/// <summary>
 	/// 保存所有容器和装备槽。返回两份文件是否都保存成功。

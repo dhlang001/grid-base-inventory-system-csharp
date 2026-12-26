@@ -8,7 +8,15 @@ namespace GridBaseInventorySystem;
 /// </summary>
 public partial class MovingItemSystem : AbstractSystem
 {
-	protected override void OnInit() { }
+
+	#region QFramework基本
+
+	protected override void OnInit()
+	{
+
+	}
+
+	#endregion
 
 	public bool IsMoving()
 	{

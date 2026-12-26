@@ -7,14 +7,11 @@ namespace GridBaseInventorySystem;
 /// <summary>
 /// 装备槽视图
 /// </summary>
+#if TOOLS
 [Tool]
+#endif
 public partial class EquipmentSlotController : Control, IController
 {
-
-	public IArchitecture GetArchitecture()
-	{
-		return GameArchitecture.Interface;
-	}
 
 	/// <summary>
 	/// 装备槽名称，如果重复则展示同意来源的数据
@@ -111,6 +108,15 @@ public partial class EquipmentSlotController : Control, IController
 	/// <returns></returns>
 	public bool IsEmpty() => _itemView == null;
 
+	#region QFramework基本
+
+	public IArchitecture GetArchitecture()
+	{
+		return GameArchitecture.Interface;
+	}
+
+	#endregion
+
 	/// <summary>
 	/// 刷新装备槽显示
 	/// </summary>
@@ -151,8 +157,8 @@ public partial class EquipmentSlotController : Control, IController
 
 		MouseFilter = MouseFilterEnum.Pass;
 		InitItemContainer();
-		this.RegisterEvent<SigSlotItemEquippedEvent>(e => OnItemEquipped(e.slotName,e.itemData)).UnRegisterWhenNodeExitTree(this);
-		this.RegisterEvent<SigSlotItemUnequippedEvent>(e => OnItemUnequipped(e.slotName,e.itemData)).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigSlotItemEquippedEvent>(e => OnItemEquipped(e.slotName, e.itemData)).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigSlotItemUnequippedEvent>(e => OnItemUnequipped(e.slotName, e.itemData)).UnRegisterWhenNodeExitTree(this);
 		this.RegisterEvent<SigSlotRefreshEvent>(e => Refresh()).UnRegisterWhenNodeExitTree(this);
 		MouseEntered += OnSlotHover;
 		MouseExited += OnSlotLoseHover;

@@ -3,7 +3,9 @@ using QFramework;
 
 namespace GridBaseInventorySystem;
 
-/// <summary>注册装备槽；重名时检查类型配置是否完全一致。</summary>
+/// <summary>
+/// 注册装备槽；重名时检查类型配置是否完全一致。
+/// </summary>
 public class RegisterSlotCommand : AbstractCommand<bool>
 {
 	private readonly string _slotName;
@@ -21,7 +23,9 @@ public class RegisterSlotCommand : AbstractCommand<bool>
 	}
 }
 
-/// <summary>把装备槽标记为已打开或已关闭。</summary>
+/// <summary>
+/// 把装备槽标记为已打开或已关闭。
+/// </summary>
 public class SetSlotOpenedCommand : AbstractCommand
 {
 	private readonly string _slotName;
@@ -47,7 +51,9 @@ public class SetSlotOpenedCommand : AbstractCommand
 	}
 }
 
-/// <summary>把当前拖着的物品穿到指定装备槽。</summary>
+/// <summary>
+/// 把当前拖着的物品穿到指定装备槽。
+/// </summary>
 public class EquipMovingItemCommand : AbstractCommand<bool>
 {
 	private readonly string _slotName;
@@ -63,7 +69,9 @@ public class EquipMovingItemCommand : AbstractCommand<bool>
 	}
 }
 
-/// <summary>脱掉指定装备槽内的装备，返回被放回背包的物品（失败返回 null）。</summary>
+/// <summary>
+/// 脱掉指定装备槽内的装备，返回被放回背包的物品（失败返回 null）。
+/// </summary>
 public class UnequipSlotCommand : AbstractCommand<ItemDataResource>
 {
 	private readonly string _slotName;
@@ -79,7 +87,9 @@ public class UnequipSlotCommand : AbstractCommand<ItemDataResource>
 	}
 }
 
-/// <summary>把装备槽里的装备拿起来拖动。</summary>
+/// <summary>
+/// 把装备槽里的装备拿起来拖动。
+/// </summary>
 public class PickUpEquippedItemCommand : AbstractCommand<bool>
 {
 	private readonly string _slotName;

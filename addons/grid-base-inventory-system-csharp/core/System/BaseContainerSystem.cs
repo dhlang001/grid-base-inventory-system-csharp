@@ -9,7 +9,15 @@ namespace GridBaseInventorySystem;
 /// </summary>
 public partial class BaseContainerSystem : AbstractSystem
 {
-	protected override void OnInit() { }
+
+	#region QFramework基本
+
+	protected override void OnInit()
+	{
+
+	}
+
+	#endregion
 
 	/// <summary>
 	/// 注册一个容器。重名时返回已存在的容器，不会覆盖玩家已有物品。

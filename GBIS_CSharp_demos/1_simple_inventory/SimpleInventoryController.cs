@@ -12,10 +12,14 @@ public partial class SimpleInventoryController : Control, IController
 
 	[Export] public ColorRect storage { get; set; }
 
+	#region QFramework基本
+
 	public IArchitecture GetArchitecture()
 	{
 		return GameArchitecture.Interface;
 	}
+
+	#endregion
 
 	public override void _Ready()
 	{

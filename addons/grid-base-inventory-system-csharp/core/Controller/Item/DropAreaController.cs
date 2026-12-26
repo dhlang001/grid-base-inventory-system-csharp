@@ -6,14 +6,20 @@ namespace GridBaseInventorySystem;
 /// <summary>
 /// 丢弃物品视图，加到场景中即可，会自动全屏并移到最底层
 /// </summary>
+#if TOOLS
 [Tool]
+#endif
 public partial class DropAreaController : Control, IController
 {
+
+	#region QFramework基本
 
 	public IArchitecture GetArchitecture()
 	{
 		return GameArchitecture.Interface;
 	}
+
+	#endregion
 
 	public override void _Ready()
 	{

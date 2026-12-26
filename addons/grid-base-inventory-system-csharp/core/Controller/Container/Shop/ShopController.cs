@@ -7,7 +7,9 @@ namespace GridBaseInventorySystem;
 /// <summary>
 /// 商店背包视图，控制背包的绘制
 /// </summary>
+#if TOOLS
 [Tool]
+#endif
 public partial class ShopController : BaseContainerController
 {
 	[Export] public Array<ItemDataResource> Goods { get; set; } = new();

@@ -2,7 +2,9 @@ using QFramework;
 
 namespace GridBaseInventorySystem;
 
-/// <summary>设置当前焦点物品并通知物品信息提示。</summary>
+/// <summary>
+/// 设置当前焦点物品并通知物品信息提示。
+/// </summary>
 public class FocusItemCommand : AbstractCommand
 {
 	private readonly ItemDataResource _itemData;
@@ -20,7 +22,9 @@ public class FocusItemCommand : AbstractCommand
 	}
 }
 
-/// <summary>清掉当前焦点物品。</summary>
+/// <summary>
+/// 清掉当前焦点物品。
+/// </summary>
 public class LoseItemFocusCommand : AbstractCommand
 {
 	protected override void OnExecute()

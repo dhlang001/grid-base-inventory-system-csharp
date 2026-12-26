@@ -13,10 +13,14 @@ public partial class MovingItemController : Node, IController
 	private CanvasLayer _layer;
 	private ItemController _view;
 
+	#region QFramework基本
+
 	public IArchitecture GetArchitecture()
 	{
 		return GameArchitecture.Interface;
 	}
+
+	#endregion
 
 	public override void _Ready()
 	{

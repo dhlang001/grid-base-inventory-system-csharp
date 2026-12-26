@@ -3,6 +3,9 @@ using System;
 
 namespace GridBaseInventorySystem;
 
+/// <summary>
+/// 占位
+/// </summary>
 public sealed class GBIS_Enums { }
 
 /// <summary>

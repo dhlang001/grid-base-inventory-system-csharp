@@ -13,10 +13,14 @@ public partial class ContainerModel : AbstractModel
 	/// </summary>
 	public ContainerSaveDataResource SaveData { get; private set; } = new();
 
+	#region QFramework基本
+
 	protected override void OnInit()
 	{
 		SaveData ??= new ContainerSaveDataResource();
 	}
+
+	#endregion
 
 	public ContainerDataResource GetContainer(string containerName)
 	{

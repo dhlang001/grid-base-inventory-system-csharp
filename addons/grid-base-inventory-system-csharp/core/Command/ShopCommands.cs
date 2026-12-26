@@ -4,7 +4,9 @@ using QFramework;
 
 namespace GridBaseInventorySystem;
 
-/// <summary>注册商店并重新铺货（对应原版 ShopView._ready 的 regist → clear → load_goods）。</summary>
+/// <summary>
+/// 注册商店并重新铺货（对应原版 ShopView._ready 的 regist → clear → load_goods）。
+/// </summary>
 public class RegisterShopCommand : AbstractCommand<ContainerDataResource>
 {
 	private readonly string _shopName;
@@ -28,7 +30,9 @@ public class RegisterShopCommand : AbstractCommand<ContainerDataResource>
 	}
 }
 
-/// <summary>购买商店某格上的物品。</summary>
+/// <summary>
+/// 购买商店某格上的物品。
+/// </summary>
 public class BuyItemCommand : AbstractCommand<bool>
 {
 	private readonly string _shopName;
@@ -46,7 +50,9 @@ public class BuyItemCommand : AbstractCommand<bool>
 	}
 }
 
-/// <summary>把当前拖着的物品卖给商店。</summary>
+/// <summary>
+/// 把当前拖着的物品卖给商店。
+/// </summary>
 public class SellMovingItemCommand : AbstractCommand<bool>
 {
 	private readonly string _shopName;

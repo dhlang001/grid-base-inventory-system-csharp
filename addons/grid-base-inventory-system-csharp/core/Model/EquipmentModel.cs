@@ -12,10 +12,14 @@ public class EquipmentModel : AbstractModel
 	/// </summary>
 	public EquipmentSaveDataResource SaveData { get; private set; } = new();
 
+	#region QFramework基本
+
 	protected override void OnInit()
 	{
 		SaveData ??= new EquipmentSaveDataResource();
 	}
+
+	#endregion
 
 	public EquipmentSlotDataResource GetSlot(string slotName)
 	{

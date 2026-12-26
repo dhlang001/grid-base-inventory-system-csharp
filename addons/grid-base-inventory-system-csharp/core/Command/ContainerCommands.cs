@@ -3,7 +3,9 @@ using QFramework;
 
 namespace GridBaseInventorySystem;
 
-/// <summary>注册普通背包容器，重名时返回已有容器。</summary>
+/// <summary>
+/// 注册普通背包容器，重名时返回已有容器。
+/// </summary>
 public class RegisterContainerCommand : AbstractCommand<ContainerDataResource>
 {
 	private readonly string _containerName;
@@ -25,7 +27,9 @@ public class RegisterContainerCommand : AbstractCommand<ContainerDataResource>
 	}
 }
 
-/// <summary>把容器标记为已打开或已关闭；关闭时清掉该容器内的物品焦点。</summary>
+/// <summary>
+/// 把容器标记为已打开或已关闭；关闭时清掉该容器内的物品焦点。
+/// </summary>
 public class SetContainerOpenedCommand : AbstractCommand
 {
 	private readonly string _containerName;
@@ -51,7 +55,9 @@ public class SetContainerOpenedCommand : AbstractCommand
 	}
 }
 
-/// <summary>增加背包间的快速移动关系。</summary>
+/// <summary>
+/// 增加背包间的快速移动关系。
+/// </summary>
 public class AddQuickMoveRelationCommand : AbstractCommand
 {
 	private readonly string _invName;
@@ -69,7 +75,9 @@ public class AddQuickMoveRelationCommand : AbstractCommand
 	}
 }
 
-/// <summary>移除背包间的快速移动关系。</summary>
+/// <summary>
+/// 移除背包间的快速移动关系。
+/// </summary>
 public class RemoveQuickMoveRelationCommand : AbstractCommand
 {
 	private readonly string _invName;
@@ -87,7 +95,9 @@ public class RemoveQuickMoveRelationCommand : AbstractCommand
 	}
 }
 
-/// <summary>请求所有背包、商店、装备槽表现层各自从 Model 重建显示。</summary>
+/// <summary>
+/// 请求所有背包、商店、装备槽表现层各自从 Model 重建显示。
+/// </summary>
 public class RefreshAllCommand : AbstractCommand
 {
 	protected override void OnExecute()

@@ -8,10 +8,14 @@ public partial class ItemInfoController : ColorRect, IController
 
 	[Export] public Label item_name_label { get; set; }
 
+	#region QFramework基本
+
 	public IArchitecture GetArchitecture()
 	{
 		return GameArchitecture.Interface;
 	}
+
+	#endregion
 
 	public override void _Ready()
 	{

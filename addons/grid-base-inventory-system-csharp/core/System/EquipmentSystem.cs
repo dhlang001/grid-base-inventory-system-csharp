@@ -10,7 +10,15 @@ namespace GridBaseInventorySystem;
 /// </summary>
 public partial class EquipmentSystem : AbstractSystem
 {
-	protected override void OnInit() { }
+
+	#region QFramework基本
+
+	protected override void OnInit()
+	{
+
+	}
+
+	#endregion
 
 	/// <summary>
 	/// 获取指定名称的装备槽。

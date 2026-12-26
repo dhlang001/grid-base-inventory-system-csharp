@@ -12,10 +12,14 @@ public partial class ShopDemoController : Control, IController
 	[Export] public ColorRect Inventory { get; set; }
 	[Export] public ColorRect Shop { get; set; }
 
+	#region QFramework基本
+
 	public IArchitecture GetArchitecture()
 	{
 		return GameArchitecture.Interface;
 	}
+
+	#endregion
 
 	public void _on_button_close_inventory_pressed()
 	{

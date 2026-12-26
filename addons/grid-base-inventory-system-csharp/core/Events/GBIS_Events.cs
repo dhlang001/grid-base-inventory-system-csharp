@@ -4,6 +4,9 @@ using System;
 
 namespace GridBaseInventorySystem;
 
+/// <summary>
+/// 占位
+/// </summary>
 public sealed class GBIS_Events { }
 
 #region 背包相关事件结构体

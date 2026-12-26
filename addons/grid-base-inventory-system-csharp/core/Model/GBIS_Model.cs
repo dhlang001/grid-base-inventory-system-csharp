@@ -58,8 +58,13 @@ public class GBIS_Model : AbstractModel
 	public string InputSplit { get; set; } = "inv_split";
 
 	#endregion
+
+	#region QFramework基本
+
 	protected override void OnInit()
 	{
 
 	}
+	#endregion
+
 }

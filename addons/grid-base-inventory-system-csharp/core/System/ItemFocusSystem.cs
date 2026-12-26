@@ -7,7 +7,15 @@ namespace GridBaseInventorySystem;
 /// </summary>
 public partial class ItemFocusSystem : AbstractSystem
 {
-	protected override void OnInit() { }
+
+	#region QFramework基本
+
+	protected override void OnInit()
+	{
+
+	}
+
+	#endregion
 
 	public void FocusItem(ItemDataResource itemData, string containerName)
 	{
@@ -44,4 +52,5 @@ public partial class ItemFocusSystem : AbstractSystem
 			return;
 		ItemLoseFocus();
 	}
+
 }

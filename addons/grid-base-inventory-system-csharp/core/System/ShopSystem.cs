@@ -9,6 +9,7 @@ namespace GridBaseInventorySystem;
 /// </summary>
 public partial class ShopSystem : BaseContainerSystem
 {
+
 	/// <summary>
 	/// 注册商店，并按原版 GBIS 商店视图的 _ready 行为重新铺货：
 	/// 每次登记都先清空该商店，再把 goods 深复制后放进去。
@@ -113,4 +114,5 @@ public partial class ShopSystem : BaseContainerSystem
 			return this.GetModel<ContainerModel>().GetContainer(containerName);
 		return null;
 	}
+
 }

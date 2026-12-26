@@ -7,7 +7,9 @@ namespace GridBaseInventorySystem;
 /// <summary>
 /// 背包视图，控制背包的绘制
 /// </summary>
+#if TOOLS
 [Tool]
+#endif
 public partial class InventoryController : BaseContainerController
 {
 	/// <summary>
@@ -15,7 +17,9 @@ public partial class InventoryController : BaseContainerController
 	/// </summary>
 	[Export] public Array<string> AvilableTypes { get; set; } = new Array<string>() { "ANY" };
 
-	/// <summary>上一次悬停预览涂过的格子，下一次悬停或拖拽结束时要恢复它们。</summary>
+	/// <summary>
+	/// 上一次悬停预览涂过的格子，下一次悬停或拖拽结束时要恢复它们。
+	/// </summary>
 	private readonly Array<Vector2I> _previewCells = new();
 
 	public override void GridHover(Vector2I gridId)

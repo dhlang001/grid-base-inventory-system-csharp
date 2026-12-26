@@ -87,6 +87,15 @@ public partial class BaseGridController : Control, IController
 	/// </summary>
 	protected BaseContainerController _containerView;
 
+	#region QFramework基本
+
+	public IArchitecture GetArchitecture()
+	{
+		return GameArchitecture.Interface;
+	}
+
+	#endregion
+
 	public BaseGridController() { }
 
 	public BaseGridController(BaseContainerController containerView, Vector2I gridId, int size, int borderSize, Color borderColor, Color emptyColor, Color takenColor, Color conflictColor, Color avilableColor)
@@ -101,11 +110,6 @@ public partial class BaseGridController : Control, IController
 		_takenColor = takenColor;
 		_conflictColor = conflictColor;
 		CustomMinimumSize = new Vector2(_size, _size);
-	}
-
-	public IArchitecture GetArchitecture()
-	{
-		return GameArchitecture.Interface;
 	}
 
 	/// <summary>

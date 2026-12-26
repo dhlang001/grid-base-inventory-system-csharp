@@ -8,6 +8,7 @@ namespace GridBaseInventorySystem;
 public partial class ItemFocusModel : AbstractModel
 {
 	public ItemDataResource Item { get; private set; }
+
 	public string ContainerName { get; private set; }
 
 	public void Set(ItemDataResource item, string containerName)
@@ -22,5 +23,12 @@ public partial class ItemFocusModel : AbstractModel
 		ContainerName = null;
 	}
 
-	protected override void OnInit() { }
+	#region QFramework基本
+
+	protected override void OnInit()
+	{
+
+	}
+
+	#endregion
 }

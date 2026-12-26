@@ -187,10 +187,14 @@ public partial class BaseContainerController : Control, IController
 	/// </summary>
 	protected Godot.Collections.Dictionary<Vector2I, ItemController> _gridItemMap = new();
 
+	#region QFramework基本
+
 	public IArchitecture GetArchitecture()
 	{
 		return GameArchitecture.Interface;
 	}
+
+	#endregion
 
 	/// <summary>
 	/// 刷新背包显示
@@ -246,6 +250,7 @@ public partial class BaseContainerController : Control, IController
 	}
 
 	public virtual void GridHover(Vector2I gridId) { }
+
 	public virtual void GridLoseHover(Vector2I gridId) { }
 
 	protected async void OnVisibleChanged()

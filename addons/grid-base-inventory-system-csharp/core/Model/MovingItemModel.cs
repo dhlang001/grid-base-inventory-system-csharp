@@ -9,10 +9,12 @@ namespace GridBaseInventorySystem;
 public partial class MovingItemModel : AbstractModel
 {
 	public ItemDataResource Item { get; private set; }
+
 	/// <summary>
 	/// 鼠标位置落在物品的哪个格子上（0 起）。
 	/// </summary>
 	public Vector2I Offset { get; private set; }
+
 	public int BaseSize { get; private set; } = 32;
 
 	public bool IsMoving => Item != null;
@@ -31,5 +33,12 @@ public partial class MovingItemModel : AbstractModel
 		BaseSize = 32;
 	}
 
-	protected override void OnInit() { }
+	#region QFramework基本
+
+	protected override void OnInit()
+	{
+
+	}
+
+	#endregion
 }

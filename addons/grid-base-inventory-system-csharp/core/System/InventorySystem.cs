@@ -12,7 +12,10 @@ namespace GridBaseInventorySystem;
 /// </summary>
 public partial class InventorySystem : BaseContainerSystem
 {
-	/// <summary>注册普通背包容器（Command 的入口）。</summary>
+
+	/// <summary>
+	/// 注册普通背包容器（Command 的入口）。
+	/// </summary>
 	public ContainerDataResource RegisterInventory(string containerName, int columns, int rows, Array<string> avilableTypes = null)
 	{
 		return RegisterContainer(containerName, columns, rows, false, avilableTypes);
@@ -304,4 +307,5 @@ public partial class InventorySystem : BaseContainerSystem
 			return this.GetModel<ContainerModel>().GetContainer(containerName);
 		return null;
 	}
+
 }

@@ -50,6 +50,15 @@ public partial class ItemController : Control, IController
 	/// </summary>
 	private Vector2I _movingOffset = Vector2I.Zero;
 
+	#region QFramework基本
+
+	public IArchitecture GetArchitecture()
+	{
+		return GameArchitecture.Interface;
+	}
+
+	#endregion
+
 	public ItemController() { }
 
 	public ItemController(ItemDataResource data, int baseSize, Font stackNumFont = null, int stackNumFontSize = 16, int stackNumMargin = 2, Color stackNumColor = default)
@@ -73,11 +82,6 @@ public partial class ItemController : Control, IController
 				Material = (ShaderMaterial)defaultMaterial.Duplicate();
 		}
 		data.SigRefresh += QueueRedraw;
-	}
-
-	public IArchitecture GetArchitecture()
-	{
-		return GameArchitecture.Interface;
 	}
 
 	/// <summary>
