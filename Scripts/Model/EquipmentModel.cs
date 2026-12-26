@@ -1,68 +1,40 @@
-using Godot;
-using Godot.Collections;
 using QFramework;
-using System;
 
 namespace GridBaseInventorySystem;
 
+/// <summary>
+/// 装备槽数据的持有者。只存数据，不实现装备规则。
+/// </summary>
 public class EquipmentModel : AbstractModel
 {
-
 	/// <summary>
-	/// Equipment存储对象实例
+	/// 可序列化的装备槽存档数据。
 	/// </summary>
-	public EquipmentSaveDataResource EquipmentSaveDataResource { get; set; }
+	public EquipmentSaveDataResource SaveData { get; private set; } = new();
 
 	protected override void OnInit()
 	{
-		EquipmentSaveDataResource ??= new EquipmentSaveDataResource();
+		SaveData ??= new EquipmentSaveDataResource();
 	}
 
-	/// <summary>
-	/// 获取指定装备槽的数据类
-	/// </summary>
-	/// <param name="slotName"></param>
-	/// <returns></returns>
 	public EquipmentSlotDataResource GetSlot(string slotName)
 	{
-		return EquipmentSaveDataResource.SlotDataMap.TryGetValue(slotName, out var data) ? data : null;
+		return SaveData.SlotDataMap.TryGetValue(slotName, out var data) ? data : null;
+	}
+
+	public void SetSlot(string slotName, EquipmentSlotDataResource slot)
+	{
+		SaveData.SlotDataMap[slotName] = slot;
 	}
 
 	/// <summary>
-	/// 增加一个装备槽
+	/// 用读档得到的整份数据替换当前数据。
 	/// </summary>
-	/// <param name="slotName"></param>
-	/// <param name="avilableTypes"></param>
-	/// <returns></returns>
-	public bool AddSlot(string slotName, Array<string> avilableTypes)
+	public bool ReplaceSaveData(EquipmentSaveDataResource data)
 	{
-		var slot = GetSlot(slotName);
-		if (slot == null)
-		{
-			var newSlot = new EquipmentSlotDataResource();
-			newSlot.Init(slotName, avilableTypes);
-			EquipmentSaveDataResource.SlotDataMap[slotName] = newSlot;
-			return true;
-		}
-		return false;
+		if (data == null)
+			return false;
+		SaveData = data;
+		return true;
 	}
-
-	/// <summary>
-	/// 尝试装备一件物品，如果装备成功，返回装备上这个物品的装备槽
-	/// </summary>
-	/// <param name="itemData"></param>
-	/// <returns></returns>
-	public EquipmentSlotDataResource TryEquip(ItemDataResource itemData)
-	{
-		foreach (var slot in EquipmentSaveDataResource.SlotDataMap.Values)
-		{
-			if (GameArchitecture.Interface.GetModel<GBIS_Model>().OpenedEquipmentSlots.Contains(slot.SlotName) && slot.Equip(itemData))
-			{
-				return slot;
-			}
-		}
-		return null;
-	}
-
-
 }

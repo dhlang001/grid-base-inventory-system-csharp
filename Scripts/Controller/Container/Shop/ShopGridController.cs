@@ -15,19 +15,17 @@ public partial class ShopGridController : BaseGridController
 
 	public override void _GuiInput(InputEvent @event)
 	{
-		if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputClick))
+		var input = this.SendQuery(new GetInputSettingsQuery());
+		if (@event.IsActionPressed(input.Click))
 		{
 			if (HasTaken)
 			{
-				if (this.GetSystem<MovingItemSystem>().MovingItem == null)
-				{
-					var item = this.GetSystem<ShopSystem>().FindItemDataByGrid(_containerView.ContainerName, GridId);
-					this.GetSystem<ShopSystem>().Buy(_containerView.ContainerName, item);
-				}
+				if (!this.SendQuery(new GetMovingItemStateQuery()).IsMoving)
+					this.SendCommand(new BuyItemCommand(_containerView.ContainerName, GridId));
 			}
-			else if (this.GetSystem<GBIS_System>().HasMovingItem())
+			else if (this.SendQuery(new GetMovingItemStateQuery()).IsMoving)
 			{
-				this.GetSystem<ShopSystem>().Sell(this.GetSystem<MovingItemSystem>().MovingItem);
+				this.SendCommand(new SellMovingItemCommand(_containerView.ContainerName));
 			}
 		}
 	}

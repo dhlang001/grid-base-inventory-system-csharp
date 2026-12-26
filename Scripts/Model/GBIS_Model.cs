@@ -1,15 +1,11 @@
 using Godot;
 using Godot.Collections;
 using QFramework;
-using System;
 
 namespace GridBaseInventorySystem;
 
 public class GBIS_Model : AbstractModel
 {
-
-	public Node GBIS_BaseNode { get; set; }
-
 	#region 配置字段
 
 	/// <summary>

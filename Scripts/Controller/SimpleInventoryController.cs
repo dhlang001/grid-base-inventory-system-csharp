@@ -21,8 +21,8 @@ public partial class SimpleInventoryController : Control, IController
 	{
 		base._Ready();
 
-		this.GetSystem<GBIS_System>().AddQuickMoveRelation("demo1_inventory", "demo1_storage");
-		this.GetSystem<GBIS_System>().AddQuickMoveRelation("demo1_storage", "demo1_inventory");
+		this.SendCommand(new AddQuickMoveRelationCommand("demo1_inventory", "demo1_storage"));
+		this.SendCommand(new AddQuickMoveRelationCommand("demo1_storage", "demo1_inventory"));
 	}
 
 	public void _on_button_close_inventory_pressed()
@@ -49,24 +49,24 @@ public partial class SimpleInventoryController : Control, IController
 			{
 				var newItem = item.Duplicate();
 				((ItemDataResource)newItem).ShaderParams = new Godot.Collections.Dictionary<string, Variant> { { "enable_enhance", true } };
-				this.GetSystem<GBIS_System>().AddItem("demo1_inventory", newItem as ItemDataResource);
+				this.SendCommand(new AddItemCommand("demo1_inventory", newItem as ItemDataResource));
 			}
 			else
 			{
-				this.GetSystem<GBIS_System>().AddItem("demo1_inventory", item);
+				this.SendCommand(new AddItemCommand("demo1_inventory", item));
 			}
 		}
 	}
 	public void _on_button_save_pressed()
 	{
-		this.GetSystem<GBIS_System>().SaveData();
+		this.SendCommand(new SaveDataCommand());
 	}
 	public void _on_button_load_pressed()
 	{
-		this.GetSystem<GBIS_System>().LoadData();
+		this.SendCommand(new LoadDataCommand());
 	}
 	public void _on_button_refresh_pressed()
 	{
-		GameArchitecture.Interface.SendEvent<SigInvRefreshEvent>();
+		this.SendCommand(new RefreshAllCommand());
 	}
 }

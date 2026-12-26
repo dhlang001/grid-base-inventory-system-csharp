@@ -66,9 +66,11 @@ public partial class ItemController : Control, IController
 		{
 			Material = (ShaderMaterial)data.Material.Duplicate();
 		}
-		else if (this.GetModel<GBIS_Model>().ItemMaterial != null)
+		else
 		{
-			Material = (ShaderMaterial)this.GetModel<GBIS_Model>().ItemMaterial.Duplicate();
+			var defaultMaterial = this.SendQuery(new GetDefaultItemMaterialQuery());
+			if (defaultMaterial != null)
+				Material = (ShaderMaterial)defaultMaterial.Duplicate();
 		}
 		data.SigRefresh += QueueRedraw;
 	}
@@ -137,5 +139,12 @@ public partial class ItemController : Control, IController
 		{
 			GlobalPosition = GetGlobalMousePosition() - new Vector2(_baseSize * _movingOffset.X, _baseSize * _movingOffset.Y) - new Vector2(_baseSize / 2f, _baseSize / 2f);
 		}
+	}
+
+	public override void _ExitTree()
+	{
+		if (Data != null)
+			Data.SigRefresh -= QueueRedraw;
+		base._ExitTree();
 	}
 }

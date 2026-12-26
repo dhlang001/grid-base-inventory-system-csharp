@@ -19,26 +19,29 @@ public partial class InventoryGridController : BaseGridController
 		if (!@event.IsPressed())
 			return;
 
-		this.GetSystem<ItemFocusSystem>().ItemLoseFocus();
+		this.SendCommand(new LoseItemFocusCommand());
+		var input = this.SendQuery(new GetInputSettingsQuery());
+		var containerName = _containerView.ContainerName;
 
 		// 处理点击动作
-		if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputClick))
+		if (@event.IsActionPressed(input.Click))
 		{
 			if (HasTaken)
 			{
-				if (this.GetSystem<MovingItemSystem>().MovingItem == null)
+				var movingState = this.SendQuery(new GetMovingItemStateQuery());
+				if (!movingState.IsMoving)
 				{
-					this.GetSystem<MovingItemSystem>().MoveItemByGrid(_containerView.ContainerName, GridId, Offset, _size);
+					this.SendCommand(new PickUpItemCommand(containerName, GridId, Offset, _size));
 				}
-				else if (this.GetSystem<MovingItemSystem>().MovingItem is StackableDataResource)
+				else if (movingState.Item is StackableDataResource)
 				{
-					this.GetSystem<InventorySystem>().StackMovingItem(_containerView.ContainerName, GridId);
+					this.SendCommand(new StackMovingItemCommand(containerName, GridId));
 				}
 				_containerView.GridHover(GridId);
 			}
 			else
 			{
-				this.GetSystem<InventorySystem>().PlaceMovingItem(_containerView.ContainerName, GridId);
+				this.SendCommand(new PlaceMovingItemCommand(containerName, GridId));
 			}
 			return;
 		}
@@ -47,17 +50,17 @@ public partial class InventoryGridController : BaseGridController
 		if (!HasTaken)
 			return;
 
-		if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputQuickMove))
+		if (@event.IsActionPressed(input.QuickMove))
 		{
-			this.GetSystem<InventorySystem>().QuickMove(_containerView.ContainerName, GridId);
+			this.SendCommand(new QuickMoveCommand(containerName, GridId));
 		}
-		else if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputUse))
+		else if (@event.IsActionPressed(input.Use))
 		{
-			this.GetSystem<InventorySystem>().UseItem(_containerView.ContainerName, GridId);
+			this.SendCommand(new UseItemCommand(containerName, GridId));
 		}
-		else if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputSplit) && this.GetSystem<MovingItemSystem>().MovingItem == null)
+		else if (@event.IsActionPressed(input.Split) && !this.SendQuery(new GetMovingItemStateQuery()).IsMoving)
 		{
-			this.GetSystem<InventorySystem>().SplitItem(_containerView.ContainerName, GridId, Offset, _size);
+			this.SendCommand(new SplitItemCommand(containerName, GridId, Offset, _size));
 		}
 	}
 }

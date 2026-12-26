@@ -99,3 +99,38 @@ public struct SigItemFocusLostEvent
 	public ItemDataResource itemData;
 }
 #endregion
+
+#region 拖拽物品相关事件结构体
+
+/// <summary>
+/// 开始拖拽物品（由 MovingItemSystem 在状态写入后广播，表现层据此创建跟随鼠标的视图）。
+/// </summary>
+public struct SigMovingItemStartedEvent
+{
+	public ItemDataResource itemData;
+	public Vector2I offset;
+	public int baseSize;
+}
+
+/// <summary>
+/// 拖拽结束（放置成功、堆叠完、穿戴成功、出售、丢弃或读档清空）。
+/// </summary>
+public struct SigMovingItemEndedEvent
+{
+	public ItemDataResource itemData;
+}
+
+/// <summary>
+/// Controller 悬停在某个容器/装备槽上时，请求把跟随鼠标的物品视图改成目标处的格子大小与堆叠数字样式。
+/// 纯表现层事件；只由 Controller 发送，由 MovingItemController 接收。
+/// </summary>
+public struct SigMovingItemDisplaySettingsEvent
+{
+	public int baseSize;
+	public bool includeStackSettings;
+	public Font stackNumFont;
+	public int stackNumFontSize;
+	public int stackNumMargin;
+	public Color stackNumColor;
+}
+#endregion

@@ -56,6 +56,15 @@ public partial class ItemDataResource : Resource
 	}
 
 	/// <summary>
+	/// 物品实例的数据发生改变（数量、Shader 参数等）后，通知当前显示它的 Controller 重绘。
+	/// 只做表现层通知，不承载玩法规则。
+	/// </summary>
+	public void NotifyChanged()
+	{
+		EmitSignal(SignalName.SigRefresh);
+	}
+
+	/// <summary>
 	/// 是否能丢弃
 	/// </summary>
 	public virtual bool CanDrop()
@@ -106,21 +115,4 @@ public partial class ItemDataResource : Resource
 		GD.PushWarning($"[Override this function] [{ItemName}] add resource");
 	}
 
-	/// <summary>
-	/// 购买并添加到背包
-	/// </summary>
-	public bool Buy()
-	{
-		if (!CanBuy())
-			return false;
-		foreach (var targetInv in GameArchitecture.Interface.GetModel<GBIS_Model>().InventoryNames)
-		{
-			if (GameArchitecture.Interface.GetSystem<InventorySystem>().AddItem(targetInv, this))
-			{
-				Cost();
-				return true;
-			}
-		}
-		return false;
-	}
 }

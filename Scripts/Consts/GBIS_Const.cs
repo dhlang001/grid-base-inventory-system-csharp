@@ -28,9 +28,9 @@ public static class GBIS_Const
 	/// </summary>
 	public const string DefaultSlotName = "Equipment Slot";
 	/// <summary>
-	/// 默认保存路径
+	/// 默认保存路径。
 	/// </summary>
-	public const string DefaultSaveFolder = "res://Plugins/GBIS/saves/";
+	public const string DefaultSaveFolder = "res://addons/grid_base_inventory_system/saves/";
 
 	/// <summary>
 	/// ContainerDataResource保存时的前缀

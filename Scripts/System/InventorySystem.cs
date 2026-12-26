@@ -2,112 +2,176 @@ using Godot;
 using Godot.Collections;
 using QFramework;
 using System;
+using System.Collections.Generic;
 
 namespace GridBaseInventorySystem;
 
 /// <summary>
-/// 背包业务类
+/// 背包规则：加入、堆叠、拾取、放置、使用、分割、快速移动。
+/// 只修改 Model / DataResource，结果通过 QFramework Event 通知表现层。
 /// </summary>
 public partial class InventorySystem : BaseContainerSystem
 {
+	/// <summary>注册普通背包容器（Command 的入口）。</summary>
+	public ContainerDataResource RegisterInventory(string containerName, int columns, int rows, Array<string> avilableTypes = null)
+	{
+		return RegisterContainer(containerName, columns, rows, false, avilableTypes);
+	}
 
 	/// <summary>
-	/// 向背包添加物品
-	/// 如果是可堆叠物品，如果当前数量大于可堆叠数量，会重置为允许的最大值，成功后发射信号 sig_inv_item_updated
-	/// 如果是不可堆叠物品，或堆叠后还有剩余，成功后发射 sig_inv_item_added
+	/// 向背包添加一个物品的副本。
+	/// 可堆叠物品先并入同名且未满的堆，剩余部分再找空位。
+	/// 只有整份物品都能放下时才提交修改；否则不改动并返回 false。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="itemData"></param>
-	/// <returns></returns>
 	public bool AddItem(string invName, ItemDataResource itemData)
 	{
-		var newItemData = (ItemDataResource)itemData.Duplicate();
-		if (newItemData is StackableDataResource stackableNew)
+		if (itemData == null)
+			return false;
+		var container = GetContainer(invName);
+		if (container == null)
+			return false;
+
+		var newItem = itemData.Duplicate(true) as ItemDataResource;
+		if (newItem == null)
+			return false;
+
+		if (newItem is StackableDataResource stackableNew)
 		{
+			if (stackableNew.StackSize <= 0 || stackableNew.CurrentAmount <= 0)
+				return false;
 			if (stackableNew.CurrentAmount > stackableNew.StackSize)
-			{
 				stackableNew.CurrentAmount = stackableNew.StackSize;
-			}
-			var items = FindItemDataByItemName(invName, newItemData.ItemName);
-			foreach (var item in items)
+
+			// 第一阶段：只计算合并计划，不修改任何已有堆。
+			int remaining = stackableNew.CurrentAmount;
+			var plan = new List<(StackableDataResource Target, int Amount)>();
+			foreach (var existing in container.Items)
 			{
-				if (item is StackableDataResource stackable && !stackable.IsFull())
+				if (remaining <= 0)
+					break;
+				if (existing is not StackableDataResource target)
+					continue;
+				if (target.ItemName != stackableNew.ItemName || target.IsFull())
+					continue;
+				int room = target.StackSize - target.CurrentAmount;
+				if (room <= 0)
+					continue;
+				int take = Math.Min(room, remaining);
+				plan.Add((target, take));
+				remaining -= take;
+			}
+
+			// 剩余部分需要占一个新位置，先确认放得下，避免“合并了一半但返回失败”。
+			if (remaining > 0)
+			{
+				stackableNew.CurrentAmount = remaining;
+				if (!container.HasSpaceFor(stackableNew))
+					return false;
+			}
+
+			// 第二阶段：预检通过后才真正写入。
+			foreach (var (target, amount) in plan)
+			{
+				target.AddAmount(amount);
+				target.NotifyChanged();
+				var targetGrids = container.FindGridsByItemData(target);
+				if (targetGrids.Count > 0)
 				{
-					stackableNew.CurrentAmount = stackable.AddAmount(stackableNew.CurrentAmount);
-					var newItemGrids = this.GetModel<ContainerModel>().GetContainer(invName).FindGridsByItemData(item);
-					System.Diagnostics.Debug.Assert(newItemGrids.Count > 0);
-					// if (newItemGrids.Count > 0) throw new Exception("newItemGrids.Count > 0");
-					this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = newItemGrids[0] });
-					if (stackableNew.CurrentAmount <= 0)
-						return true;
+					this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = targetGrids[0] });
 				}
 			}
-		}
-		// 增加不可堆叠物品，或堆叠后剩余的物品
-		var grids = this.GetModel<ContainerModel>().GetContainer(invName).AddItem(newItemData);
-		if (grids != null && grids.Count > 0)
-		{
-			this.SendEvent(new SigInvItemAddedEvent() { invName = invName, itemData = newItemData, grids = grids });
+
+			if (remaining > 0)
+			{
+				stackableNew.CurrentAmount = remaining;
+				var grids = container.AddItem(stackableNew);
+				if (grids.Count == 0)
+					return false; // 预检后理论上不会到这里；保留防御避免静默丢失。
+				this.SendEvent(new SigInvItemAddedEvent() { invName = invName, itemData = stackableNew, grids = grids });
+			}
 			return true;
 		}
-		return false;
+
+		var addedGrids = container.AddItem(newItem);
+		if (addedGrids.Count == 0)
+			return false;
+		this.SendEvent(new SigInvItemAddedEvent() { invName = invName, itemData = newItem, grids = addedGrids });
+		return true;
 	}
 
 	/// <summary>
-	/// 尝试把正在移动的物品堆叠到这个格子上
+	/// 把正在拖动的堆叠物品并入目标格子上的同名堆。返回是否发生了合并。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="gridId"></param>
-	public void StackMovingItem(string invName, Vector2I gridId)
+	public bool StackMovingItem(string invName, Vector2I gridId)
 	{
-		if (this.GetSystem<MovingItemSystem>().MovingItem == null)
-			return;
-		var itemData = FindItemDataByGrid(invName, gridId);
-		if (itemData is not StackableDataResource)
-			return;
-		if (itemData.ItemName == this.GetSystem<MovingItemSystem>().MovingItem.ItemName)
+		var movingModel = this.GetModel<MovingItemModel>();
+		if (movingModel.Item is not StackableDataResource movingStack)
+			return false;
+		var container = GetContainer(invName);
+		if (container == null)
+			return false;
+		if (container.FindItemDataByGrid(gridId) is not StackableDataResource target)
+			return false;
+		if (target.ItemName != movingStack.ItemName || target.IsFull())
+			return false;
+
+		int amountLeft = target.AddAmount(movingStack.CurrentAmount);
+		target.NotifyChanged();
+		this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = gridId });
+
+		if (amountLeft > 0)
 		{
-			var amountLeft = ((StackableDataResource)itemData).AddAmount(
-				((StackableDataResource)this.GetSystem<MovingItemSystem>().MovingItem).CurrentAmount);
-			if (amountLeft > 0)
-			{
-				((StackableDataResource)this.GetSystem<MovingItemSystem>().MovingItem).CurrentAmount = amountLeft;
-			}
-			else
-			{
-				this.GetSystem<MovingItemSystem>().ClearMovingItem();
-			}
-			this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = gridId });
+			movingStack.CurrentAmount = amountLeft;
+			movingStack.NotifyChanged();
 		}
-	}
-
-	/// <summary>
-	/// 尝试放置正在移动的物品到这个格子
-	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="gridId"></param>
-	/// <returns></returns>
-	public bool PlaceMovingItem(string invName, Vector2I gridId)
-	{
-		if (PlaceTo(invName, this.GetSystem<MovingItemSystem>().MovingItem, gridId))
+		else
 		{
 			this.GetSystem<MovingItemSystem>().ClearMovingItem();
-			return true;
 		}
-		return false;
+		return true;
 	}
 
 	/// <summary>
-	/// 使用物品（默认：鼠标右键点击格子）
+	/// 把正在拖动的物品放到指定格子。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="gridId"></param>
-	/// <returns></returns>
+	public bool PlaceMovingItem(string invName, Vector2I gridId)
+	{
+		var movingItem = this.GetModel<MovingItemModel>().Item;
+		if (movingItem == null)
+			return false;
+		if (!PlaceTo(invName, movingItem, gridId))
+			return false;
+		this.GetSystem<MovingItemSystem>().ClearMovingItem();
+		return true;
+	}
+
+	/// <summary>
+	/// 从背包格子拿起物品（从原格移除，进入拖拽状态）。
+	/// </summary>
+	public bool PickUpItem(string invName, Vector2I gridId, Vector2I offset, int baseSize)
+	{
+		var movingSystem = this.GetSystem<MovingItemSystem>();
+		if (movingSystem.IsMoving())
+			return false;
+		var container = GetContainer(invName);
+		var itemData = container?.FindItemDataByGrid(gridId);
+		if (itemData == null)
+			return false;
+		if (!movingSystem.BeginMoving(itemData, offset, baseSize))
+			return false;
+		RemoveItemByData(invName, itemData);
+		return true;
+	}
+
+	/// <summary>
+	/// 使用物品：装备类尝试穿戴到打开的装备槽，消耗品调用其 Consume。
+	/// </summary>
 	public bool UseItem(string invName, Vector2I gridId)
 	{
 		var itemData = FindItemDataByGrid(invName, gridId);
 		if (itemData == null)
 			return false;
+
 		if (itemData is EquipmentDataResource)
 		{
 			if (this.GetSystem<EquipmentSystem>().TryEquip(itemData))
@@ -124,6 +188,7 @@ public partial class InventorySystem : BaseContainerSystem
 			}
 			else
 			{
+				consumable.NotifyChanged();
 				this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = gridId });
 			}
 			return true;
@@ -132,101 +197,107 @@ public partial class InventorySystem : BaseContainerSystem
 	}
 
 	/// <summary>
-	/// 分割物品
+	/// 分割一堆物品：原堆留下 floor(一半)，另一半由鼠标拖着。
+	/// 已经拿着东西时不能再分割。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="gridId"></param>
-	/// <param name="offset"></param>
-	/// <param name="baseSize"></param>
-	/// <returns></returns>
 	public ItemDataResource SplitItem(string invName, Vector2I gridId, Vector2I offset, int baseSize)
 	{
-		var inv = this.GetModel<ContainerModel>().GetContainer(invName);
-		if (inv != null)
-		{
-			var item = inv.FindItemDataByGrid(gridId);
-			if (item != null && item is StackableDataResource stackable && stackable.StackSize > 1 && stackable.CurrentAmount > 1)
-			{
-				int originAmount = stackable.CurrentAmount;
-				int newAmount1 = originAmount / 2;
-				int newAmount2 = originAmount - newAmount1;
-				stackable.CurrentAmount = newAmount1;
-				this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = gridId });
+		var movingSystem = this.GetSystem<MovingItemSystem>();
+		if (movingSystem.IsMoving())
+			return null;
+		var container = GetContainer(invName);
+		if (container == null)
+			return null;
+		var itemData = container.FindItemDataByGrid(gridId);
+		if (itemData is not StackableDataResource stackable || stackable.StackSize <= 1 || stackable.CurrentAmount <= 1)
+			return null;
 
-				var newItem = (StackableDataResource)item.Duplicate();
-				newItem.CurrentAmount = newAmount2;
-				this.GetSystem<MovingItemSystem>().MoveItemByData(newItem, offset, baseSize);
-				return newItem;
-			}
-		}
-		return null;
+		int originAmount = stackable.CurrentAmount;
+		int remainAmount = originAmount / 2;
+		int movedAmount = originAmount - remainAmount;
+		stackable.CurrentAmount = remainAmount;
+		stackable.NotifyChanged();
+		this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = gridId });
+
+		var newItem = (StackableDataResource)stackable.Duplicate(true);
+		newItem.CurrentAmount = movedAmount;
+		if (!movingSystem.BeginMoving(newItem, offset, baseSize))
+			return null;
+		return newItem;
 	}
 
 	/// <summary>
-	/// 快速移动（默认：Shift + 鼠标右键）
+	/// 快速移动：按注册的关系找第一个已打开、且放得下的目标背包。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="gridId"></param>
 	public void QuickMove(string invName, Vector2I gridId)
 	{
-		var targetInventories = this.GetModel<ContainerModel>().GetQuickMoveRelations(invName);
-		var itemToMove = this.GetModel<ContainerModel>().GetContainer(invName).FindItemDataByGrid(gridId);
-		if (targetInventories.Count == 0 || itemToMove == null)
+		var container = GetContainer(invName);
+		var itemToMove = container?.FindItemDataByGrid(gridId);
+		if (itemToMove == null)
 			return;
-		foreach (var targetContainer in targetInventories)
+		var relations = this.GetModel<ContainerModel>().GetQuickMoveRelations(invName);
+		var openedContainers = this.GetModel<GBIS_Model>().OpenedContainers;
+		foreach (var targetContainer in relations)
 		{
-			if (!this.GetModel<GBIS_Model>().OpenedContainers.Contains(targetContainer))
+			if (!openedContainers.Contains(targetContainer))
 				continue;
 			if (AddItem(targetContainer, itemToMove))
 			{
 				RemoveItemByData(invName, itemToMove);
 				break;
 			}
-			else if (itemToMove is StackableDataResource)
+			if (itemToMove is StackableDataResource)
 			{
+				// 原来的表现是对着该格重绘一次，不改变数据。
 				this.SendEvent(new SigInvItemUpdatedEvent() { invName = invName, gridId = gridId });
 			}
 		}
 	}
 
 	/// <summary>
-	/// 增加背包间的快速移动关系
+	/// 增加快速移动关系（去重）。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="targetInvName"></param>
 	public void AddQuickMoveRelation(string invName, string targetInvName)
 	{
-		this.GetModel<ContainerModel>().AddQuickMoveRelation(invName, targetInvName);
+		if (string.IsNullOrEmpty(invName) || string.IsNullOrEmpty(targetInvName))
+			return;
+		var saveData = this.GetModel<ContainerModel>().SaveData;
+		if (!saveData.QuickMoveRelationsMap.TryGetValue(invName, out var relations))
+		{
+			relations = new Array<string>();
+			saveData.QuickMoveRelationsMap[invName] = relations;
+		}
+		if (!relations.Contains(targetInvName))
+			relations.Add(targetInvName);
 	}
 
 	/// <summary>
-	/// 删除背包间的快速移动关系
+	/// 删除快速移动关系。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="targetInvName"></param>
 	public void RemoveQuickMoveRelation(string invName, string targetInvName)
 	{
-		this.GetModel<ContainerModel>().RemoveQuickMoveRelation(invName, targetInvName);
+		var saveData = this.GetModel<ContainerModel>().SaveData;
+		if (saveData.QuickMoveRelationsMap.TryGetValue(invName, out var relations))
+			relations.Remove(targetInvName);
 	}
 
 	/// <summary>
-	/// 删除背包中的物品，成功后触发 sig_inv_item_removed
+	/// 删除背包中的物品实例，成功后通知表现层。
 	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="itemData"></param>
-	public void RemoveItemByData(string invName, ItemDataResource itemData)
+	public bool RemoveItemByData(string invName, ItemDataResource itemData)
 	{
-		if (this.GetModel<ContainerModel>().GetContainer(invName).RemoveItem(itemData))
-		{
-			this.SendEvent(new SigInvItemRemovedEvent() { invName = invName, itemData = itemData });
-		}
+		if (itemData == null)
+			return false;
+		var container = GetContainer(invName);
+		if (container == null || !container.RemoveItem(itemData))
+			return false;
+		this.SendEvent(new SigInvItemRemovedEvent() { invName = invName, itemData = itemData });
+		return true;
 	}
 
 	/// <summary>
-	/// 只返回背包
+	/// 只返回背包（不含商店）。
 	/// </summary>
-	/// <param name="containerName"></param>
-	/// <returns></returns>
 	public ContainerDataResource GetContainer(string containerName)
 	{
 		if (this.GetModel<GBIS_Model>().InventoryNames.Contains(containerName))

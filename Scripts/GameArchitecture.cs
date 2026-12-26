@@ -24,6 +24,8 @@ public class GameArchitecture : Architecture<GameArchitecture>
 		this.RegisterModel<GBIS_Model>(new GBIS_Model());
 		this.RegisterModel<ContainerModel>(new ContainerModel());
 		this.RegisterModel<EquipmentModel>(new EquipmentModel());
+		this.RegisterModel<MovingItemModel>(new MovingItemModel());
+		this.RegisterModel<ItemFocusModel>(new ItemFocusModel());
 
 		#endregion
 

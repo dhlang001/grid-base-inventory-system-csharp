@@ -117,7 +117,7 @@ public partial class EquipmentSlotController : Control, IController
 	public void Refresh()
 	{
 		ClearSlot();
-		var slotData = this.GetSystem<EquipmentSystem>().GetSlot(SlotName);
+		var slotData = this.SendQuery(new GetEquipmentSlotQuery(SlotName));
 		if (slotData != null)
 		{
 			var itemData = slotData.EquippedItem;
@@ -142,12 +142,12 @@ public partial class EquipmentSlotController : Control, IController
 			return;
 		}
 
-		var ret = this.GetSystem<EquipmentSystem>().RegistSlot(SlotName, AvilableTypes);
+		var ret = this.SendCommand(new RegisterSlotCommand(SlotName, AvilableTypes));
 		if (ret == false)
 			return;
 
 		if (Visible)
-			this.GetModel<GBIS_Model>().OpenedEquipmentSlots.Add(SlotName);
+			this.SendCommand(new SetSlotOpenedCommand(SlotName, true));
 
 		MouseFilter = MouseFilterEnum.Pass;
 		InitItemContainer();
@@ -164,10 +164,7 @@ public partial class EquipmentSlotController : Control, IController
 
 	private void OnVisibleChangedSlot()
 	{
-		if (IsVisibleInTree())
-			this.GetModel<GBIS_Model>().OpenedEquipmentSlots.Add(SlotName);
-		else
-			this.GetModel<GBIS_Model>().OpenedEquipmentSlots.Remove(SlotName);
+		this.SendCommand(new SetSlotOpenedCommand(SlotName, IsVisibleInTree()));
 	}
 
 	/// <summary>
@@ -175,17 +172,23 @@ public partial class EquipmentSlotController : Control, IController
 	/// </summary>
 	private void OnSlotHover()
 	{
-		if (this.GetSystem<MovingItemSystem>().MovingItem == null)
+		var movingState = this.SendQuery(new GetMovingItemStateQuery());
+		if (!movingState.IsMoving)
 		{
-			var itemData = this.GetSystem<EquipmentSystem>().GetSlot(SlotName)?.EquippedItem;
+			var itemData = this.SendQuery(new GetEquipmentSlotQuery(SlotName))?.EquippedItem;
 			if (itemData != null)
-				this.GetSystem<ItemFocusSystem>().FocusItem(itemData, SlotName);
+				this.SendCommand(new FocusItemCommand(itemData, SlotName));
 			return;
 		}
-		if (this.GetSystem<MovingItemSystem>().MovingItem is EquipmentDataResource)
+		if (movingState.Item is EquipmentDataResource)
 		{
-			this.GetSystem<MovingItemSystem>().MovingItemView.BaseSize = _baseSize;
-			bool isAvilable = this.GetSystem<EquipmentSystem>().GetSlot(SlotName).IsItemAvilable(this.GetSystem<MovingItemSystem>().MovingItem);
+			// 装备槽只告诉跟随视图改成槽的格子尺寸；是否显示堆叠数字与槽无关。
+			this.GetArchitecture().SendEvent(new SigMovingItemDisplaySettingsEvent()
+			{
+				baseSize = _baseSize,
+				includeStackSettings = false,
+			});
+			bool isAvilable = this.SendQuery(new CanEquipToSlotQuery(SlotName, movingState.Item));
 			_currentState = (isAvilable && IsEmpty()) ? SlotState.Avilable : SlotState.Invilable;
 		}
 		else
@@ -201,7 +204,7 @@ public partial class EquipmentSlotController : Control, IController
 	private void OnSlotLoseHover()
 	{
 		_currentState = SlotState.Normal;
-		this.GetSystem<ItemFocusSystem>().ItemLoseFocus();
+		this.SendCommand(new LoseItemFocusCommand());
 		QueueRedraw();
 	}
 
@@ -307,24 +310,26 @@ public partial class EquipmentSlotController : Control, IController
 	{
 		base._GuiInput(@event);
 
+		var input = this.SendQuery(new GetInputSettingsQuery());
 		// 点击动作处理
-		if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputClick))
+		if (@event.IsActionPressed(input.Click))
 		{
-			this.GetSystem<ItemFocusSystem>().ItemLoseFocus();
-			if (this.GetSystem<MovingItemSystem>().MovingItem != null && IsEmpty())
+			this.SendCommand(new LoseItemFocusCommand());
+			bool isMoving = this.SendQuery(new GetMovingItemStateQuery()).IsMoving;
+			if (isMoving && IsEmpty())
 			{
-				this.GetSystem<EquipmentSystem>().EquipMovingItem(SlotName);
+				this.SendCommand(new EquipMovingItemCommand(SlotName));
 			}
-			else if (this.GetSystem<MovingItemSystem>().MovingItem == null && !IsEmpty())
+			else if (!isMoving && !IsEmpty())
 			{
-				this.GetSystem<EquipmentSystem>().MoveItem(SlotName, _baseSize);
+				this.SendCommand(new PickUpEquippedItemCommand(SlotName, _baseSize));
 				OnSlotHover();
 			}
 		}
 		// 使用动作处理
-		else if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputUse) && !IsEmpty())
+		else if (@event.IsActionPressed(input.Use) && !IsEmpty())
 		{
-			this.GetSystem<EquipmentSystem>().Unequip(SlotName);
+			this.SendCommand(new UnequipSlotCommand(SlotName));
 		}
 	}
 }

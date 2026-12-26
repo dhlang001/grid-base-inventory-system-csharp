@@ -1,116 +1,76 @@
 using Godot;
 using Godot.Collections;
 using QFramework;
-using System.ComponentModel;
 
 namespace GridBaseInventorySystem;
 
 /// <summary>
-/// 容器业务类
+/// 背包和商店共用的容器规则。只管容器与格子，不负责存档、显示或输入。
 /// </summary>
 public partial class BaseContainerSystem : AbstractSystem
 {
-
-	protected override void OnInit()
-	{
-
-	}
+	protected override void OnInit() { }
 
 	/// <summary>
-	/// 保存所有背包数据
-	/// 注：可能需要重构到存档系统统一管理
+	/// 注册一个容器。重名时返回已存在的容器，不会覆盖玩家已有物品。
 	/// </summary>
-	public void SaveData()
+	protected ContainerDataResource RegisterContainer(string containerName, int columns, int rows, bool isShop, Array<string> avilableTypes = null)
 	{
-		if (this.GetModel<ContainerModel>().ContainerSaveDataResource == null)
+		var gbisModel = this.GetModel<GBIS_Model>();
+		if (isShop)
 		{
-			this.GetModel<ContainerModel>().ContainerSaveDataResource = new ContainerSaveDataResource();
+			if (!gbisModel.ShopNames.Contains(containerName))
+				gbisModel.ShopNames.Add(containerName);
 		}
-		ResourceSaver.Save(this.GetModel<ContainerModel>().ContainerSaveDataResource, GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSavePath + GBIS_Const.Prefix_ContainerData + GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSaveName);
-	}
-
-	/// <summary>
-	/// 读取所有容器数据
-	/// 注：可能需要重构到存档系统统一管理
-	/// </summary>
-	public void LoadData()
-	{
-		var saveRepository = ResourceLoader.Load<ContainerSaveDataResource>(GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSavePath + GBIS_Const.Prefix_ContainerData + GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSaveName, default, ResourceLoader.CacheMode.Ignore);
-		if (saveRepository == null)
-			return;
-		this.GetModel<ContainerModel>().ContainerSaveDataResource = saveRepository.DuplicateDeep() as ContainerSaveDataResource;
-	}
-
-	/// <summary>
-	/// 注册容器，如果重名，则返回已存在的容器
-	/// </summary>
-	/// <param name="containerName"></param>
-	/// <param name="columns"></param>
-	/// <param name="rows"></param>
-	/// <param name="isShop"></param>
-	/// <param name="avilableTypes"></param>
-	/// <returns></returns>
-	public ContainerDataResource Regist(string containerName, int columns, int rows, bool isShop, Array<string> avilableTypes = null)
-	{
-		avilableTypes ??= new Array<string> { "ANY" };
-		if (isShop && !this.GetModel<GBIS_Model>().ShopNames.Contains(containerName))
+		else
 		{
-			this.GetModel<GBIS_Model>().ShopNames.Add(containerName);
+			if (!gbisModel.InventoryNames.Contains(containerName))
+				gbisModel.InventoryNames.Add(containerName);
 		}
-		else if (!isShop && !this.GetModel<GBIS_Model>().InventoryNames.Contains(containerName))
-		{
-			this.GetModel<GBIS_Model>().InventoryNames.Add(containerName);
-		}
-		return this.GetModel<ContainerModel>().AddContainer(containerName, columns, rows, avilableTypes);
+
+		var containerModel = this.GetModel<ContainerModel>();
+		var existing = containerModel.GetContainer(containerName);
+		if (existing != null)
+			return existing;
+
+		var container = new ContainerDataResource();
+		container.Init(containerName, columns, rows, avilableTypes ?? new Array<string> { "ANY" });
+		containerModel.SetContainer(containerName, container);
+		return container;
 	}
 
 	/// <summary>
-	/// 通过物品名称找所有物品（同名物品可能有多个实例）
+	/// 通过物品名称找容器内所有同名物品实例。
 	/// </summary>
-	/// <param name="containerName"></param>
-	/// <param name="itemName"></param>
-	/// <returns></returns>
 	public Array<ItemDataResource> FindItemDataByItemName(string containerName, string itemName)
 	{
-		var inv = this.GetModel<ContainerModel>().GetContainer(containerName);
-		if (inv != null)
-			return inv.FindItemDataByItemName(itemName);
-		return new Array<ItemDataResource>();
+		var container = this.GetModel<ContainerModel>().GetContainer(containerName);
+		return container != null ? container.FindItemDataByItemName(itemName) : new Array<ItemDataResource>();
 	}
 
 	/// <summary>
-	/// 通过格子找物品
+	/// 通过格子找物品，容器不存在时安全返回 null。
 	/// </summary>
-	/// <param name="containerName"></param>
-	/// <param name="gridId"></param>
-	/// <returns></returns>
 	public ItemDataResource FindItemDataByGrid(string containerName, Vector2I gridId)
 	{
-		return this.GetModel<ContainerModel>().GetContainer(containerName).FindItemDataByGrid(gridId);
+		return this.GetModel<ContainerModel>().GetContainer(containerName)?.FindItemDataByGrid(gridId);
 	}
 
 	/// <summary>
-	/// 尝试把物品放置到指定格子
+	/// 把物品放到指定格子上（格子是鼠标下的格子，需减去拖拽偏移得到左上角）。
 	/// </summary>
-	/// <param name="containerName"></param>
-	/// <param name="itemData"></param>
-	/// <param name="gridId"></param>
-	/// <returns></returns>
-	public bool PlaceTo(string containerName, ItemDataResource itemData, Vector2I gridId)
+	protected bool PlaceTo(string containerName, ItemDataResource itemData, Vector2I gridId)
 	{
-		if (itemData != null)
-		{
-			var inv = this.GetModel<ContainerModel>().GetContainer(containerName);
-			if (inv != null)
-			{
-				var grids = inv.TryAddToGrid(itemData, gridId - this.GetSystem<MovingItemSystem>().MovingItemOffset);
-				if (grids != null && grids.Count > 0)
-				{
-					this.SendEvent(new SigInvItemAddedEvent() { grids = grids, itemData = itemData, invName = containerName });
-					return true;
-				}
-			}
-		}
-		return false;
+		if (itemData == null)
+			return false;
+		var container = this.GetModel<ContainerModel>().GetContainer(containerName);
+		if (container == null)
+			return false;
+		var origin = gridId - this.GetModel<MovingItemModel>().Offset;
+		var grids = container.TryAddToGrid(itemData, origin);
+		if (grids.Count == 0)
+			return false;
+		this.SendEvent(new SigInvItemAddedEvent() { invName = containerName, itemData = itemData, grids = grids });
+		return true;
 	}
 }

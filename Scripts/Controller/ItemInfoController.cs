@@ -18,6 +18,7 @@ public partial class ItemInfoController : ColorRect, IController
 		base._Ready();
 		this.Hide();
 		this.RegisterEvent<SigItemFocusedEvent>(SigItemFocused).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigItemFocusLostEvent>(SigItemFocusLost).UnRegisterWhenNodeExitTree(this);
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -29,15 +30,8 @@ public partial class ItemInfoController : ColorRect, IController
 	private void SigItemFocused(SigItemFocusedEvent e)
 	{
 		this.Show();
-		if (this.GetModel<GBIS_Model>().ShopNames.IndexOf(e.containerName) != -1)
-		{
-			item_name_label.Text = $"[Shop] {e.itemData.ItemName}";
-		}
-		else
-		{
-			item_name_label.Text = e.itemData.ItemName;
-		}
-		this.RegisterEvent<SigItemFocusLostEvent>(SigItemFocusLost).UnRegisterWhenNodeExitTree(this);
+		var isShop = this.SendQuery(new IsShopContainerQuery(e.containerName));
+		item_name_label.Text = isShop ? $"[Shop] {e.itemData.ItemName}" : e.itemData.ItemName;
 	}
 
 	private void SigItemFocusLost(SigItemFocusLostEvent e)

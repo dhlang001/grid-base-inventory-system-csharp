@@ -15,6 +15,9 @@ public partial class InventoryController : BaseContainerController
 	/// </summary>
 	[Export] public Array<string> AvilableTypes { get; set; } = new Array<string>() { "ANY" };
 
+	/// <summary>上一次悬停预览涂过的格子，下一次悬停或拖拽结束时要恢复它们。</summary>
+	private readonly Array<Vector2I> _previewCells = new();
+
 	public override void GridHover(Vector2I gridId)
 	{
 		HandleGridHover(gridId, true);
@@ -27,83 +30,71 @@ public partial class InventoryController : BaseContainerController
 
 	private void HandleGridHover(Vector2I gridId, bool isHover)
 	{
-		if (this.GetSystem<MovingItemSystem>().MovingItem == null)
+		ClearPreview();
+		var movingState = this.SendQuery(new GetMovingItemStateQuery());
+		if (!movingState.IsMoving)
 		{
-			var data = this.GetSystem<InventorySystem>().FindItemDataByGrid(this.ContainerName, gridId);
+			var data = this.SendQuery(new FindItemDataByGridQuery(this.ContainerName, gridId));
 			if (data != null)
 			{
 				if (isHover)
-					this.GetSystem<ItemFocusSystem>().FocusItem(data, this.ContainerName);
+					this.SendCommand(new FocusItemCommand(data, this.ContainerName));
 				else
-					this.GetSystem<ItemFocusSystem>().ItemLoseFocus();
+					this.SendCommand(new LoseItemFocusCommand());
 			}
 			return;
 		}
 
-		// 下面是对正在移动的物体的处理
-		if (isHover)
+		// 拖拽中：悬停时先请求把跟随视图改成这里的格子大小与堆叠样式。
+		if (!isHover)
+			return;
+		RequestMovingItemDisplaySettings(true);
+
+		// 能不能空放、能不能堆叠由 Query 按当前 Model 计算；Controller 只负责涂颜色。
+		var preview = this.SendQuery(new GetPlacementPreviewQuery(this.ContainerName, gridId));
+		foreach (var grid in preview.Cells)
 		{
-			var movingItemView = this.GetSystem<MovingItemSystem>().MovingItemView;
-			movingItemView.BaseSize = BaseSize;
-			movingItemView.StackNumColor = StackNumColor;
-			movingItemView.StackNumFont = StackNumFont;
-			movingItemView.StackNumFontSize = StackNumFontSize;
-			movingItemView.StackNumMargin = StackNumMargin;
+			if (!_gridMap.TryGetValue(grid, out var gridView))
+				continue;
+			gridView.State = preview.IsValid ? GridState.Avilable : GridState.Conflict;
+			_previewCells.Add(grid);
 		}
+	}
 
-		var movingItemOffset = this.GetSystem<MovingItemSystem>().MovingItemOffset;
-		var movingItem = this.GetSystem<MovingItemSystem>().MovingItem;
-		var itemShape = movingItem.GetShape();
-		var grids = GetGridsByShape(gridId - movingItemOffset, itemShape);
-
-		bool hasConflict = false;
-		if (isHover)
+	/// <summary>
+	/// 把上一次悬停涂过的格子恢复成“占用/空置”。
+	/// </summary>
+	private void ClearPreview()
+	{
+		foreach (var grid in _previewCells)
 		{
-			hasConflict = itemShape.X * itemShape.Y != grids.Count || !this.GetSystem<InventorySystem>().GetContainer(ContainerName).IsItemAvilable(movingItem);
-			foreach (var grid in grids)
-			{
-				if (hasConflict)
-					break;
-				hasConflict = this._gridMap[grid].HasTaken;
-				var itemData = this.GetSystem<InventorySystem>().FindItemDataByGrid(this.ContainerName, gridId);
-				if (hasConflict && itemData != null)
-				{
-					if (itemData is StackableDataResource stackable)
-					{
-						if (itemData.ItemName == this.GetSystem<MovingItemSystem>().MovingItem.ItemName && !stackable.IsFull())
-						{
-							hasConflict = false;
-						}
-					}
-				}
-			}
-		}
-
-		foreach (var grid in grids)
-		{
-			var gridView = this._gridMap[grid];
-			if (isHover)
-			{
-				gridView.State = hasConflict ? GridState.Conflict : GridState.Avilable;
-			}
-			else
-			{
+			if (_gridMap.TryGetValue(grid, out var gridView))
 				gridView.State = gridView.HasTaken ? GridState.Taken : GridState.Empty;
-			}
 		}
+		_previewCells.Clear();
 	}
 
 	public void ChangeDataSource(string newContainerName)
 	{
+		bool wasVisible = IsVisibleInTree();
+		if (wasVisible)
+			this.SendCommand(new SetContainerOpenedCommand(ContainerName, false));
+		ClearPreview();
 		foreach (var child in GetChildren())
 		{
 			child.QueueFree();
 		}
-		var ret = this.GetSystem<InventorySystem>().Regist(newContainerName, this.ContainerColumns, this.ContainerRows, false, this.AvilableTypes);
+		_items.Clear();
+		_itemGridsMap.Clear();
+		_gridItemMap.Clear();
+		_gridMap.Clear();
+		var ret = this.SendCommand(new RegisterContainerCommand(newContainerName, this.ContainerColumns, this.ContainerRows, this.AvilableTypes));
 		this.ContainerName = newContainerName;
 		this.AvilableTypes = ret.AvilableTypes;
 		this.ContainerColumns = ret.Columns;
 		this.ContainerRows = ret.Rows;
+		if (wasVisible)
+			this.SendCommand(new SetContainerOpenedCommand(newContainerName, true));
 		this.InitGridContainer();
 		this.InitItemContainer();
 		this.InitGrids();
@@ -124,13 +115,10 @@ public partial class InventoryController : BaseContainerController
 			return;
 		}
 
-		var ret = this.GetSystem<InventorySystem>().Regist(this.ContainerName, this.ContainerColumns, this.ContainerRows, false, this.AvilableTypes);
+		var ret = this.SendCommand(new RegisterContainerCommand(this.ContainerName, this.ContainerColumns, this.ContainerRows, this.AvilableTypes));
 
 		if (this.Visible)
-			this.GetModel<GBIS_Model>().OpenedContainers.Add(this.ContainerName);
-
-		if (!this.GetModel<GBIS_Model>().InventoryNames.Contains(this.ContainerName))
-			this.GetModel<GBIS_Model>().InventoryNames.Add(this.ContainerName);
+			this.SendCommand(new SetContainerOpenedCommand(this.ContainerName, true));
 
 		// 使用已注册的信息覆盖View设置
 		this.AvilableTypes = ret.AvilableTypes;
@@ -141,10 +129,11 @@ public partial class InventoryController : BaseContainerController
 		this.InitGridContainer();
 		this.InitItemContainer();
 		this.InitGrids();
-		this.RegisterEvent<SigInvItemAddedEvent>(e => OnItemAdded(e.invName, e.itemData, e.grids)).UnRegisterWhenNodeExitTree(this);
-		this.RegisterEvent<SigInvItemRemovedEvent>(e => OnItemRemoved(e.invName, e.itemData)).UnRegisterWhenNodeExitTree(this);
-		this.RegisterEvent<SigInvItemUpdatedEvent>(e => OnInvItemUpdated(e.invName, e.gridId)).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigInvItemAddedEvent>(HandleItemAdded).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigInvItemRemovedEvent>(HandleItemRemoved).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigInvItemUpdatedEvent>(HandleItemUpdated).UnRegisterWhenNodeExitTree(this);
 		this.RegisterEvent<SigInvRefreshEvent>(e => Refresh()).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigMovingItemEndedEvent>(e => ClearPreview()).UnRegisterWhenNodeExitTree(this);
 
 		this.VisibilityChanged += OnVisibleChanged;
 
@@ -152,74 +141,6 @@ public partial class InventoryController : BaseContainerController
 			this.StackNumFont = GetThemeFont("font");
 
 		CallDeferred(MethodName.Refresh);
-	}
-
-	/// <summary>
-	/// 监听添加物品
-	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="itemData"></param>
-	/// <param name="grids"></param>
-	private void OnItemAdded(string invName, ItemDataResource itemData, Array<Vector2I> grids)
-	{
-		if (invName != this.ContainerName)
-			return;
-		if (!IsVisibleInTree())
-			return;
-
-		var item = DrawItem(itemData, grids[0]);
-		this._items.Add(item);
-		this._itemGridsMap[item] = grids;
-		foreach (var grid in grids)
-		{
-			this._gridMap[grid].Taken(grid - grids[0]);
-			this._gridItemMap[grid] = item;
-		}
-	}
-
-	/// <summary>
-	/// 监听移除物品
-	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="itemData"></param>
-	private void OnItemRemoved(string invName, ItemDataResource itemData)
-	{
-		if (invName != this.ContainerName)
-			return;
-		if (!this.IsVisibleInTree())
-			return;
-
-		for (int i = this._items.Count - 1; i >= 0; i--)
-		{
-			var item = this._items[i];
-			if (item.Data == itemData)
-			{
-				var grids = this._itemGridsMap[item];
-				foreach (var grid in grids)
-				{
-					this._gridMap[grid].Release();
-					this._gridItemMap[grid] = null;
-				}
-				item.QueueFree();
-				this._items.RemoveAt(i);
-				break;
-			}
-		}
-	}
-
-	/// <summary>
-	/// 监听更新物品
-	/// </summary>
-	/// <param name="invName"></param>
-	/// <param name="gridId"></param>
-	private void OnInvItemUpdated(string invName, Vector2I gridId)
-	{
-		if (invName != this.ContainerName)
-			return;
-		if (!this.IsVisibleInTree())
-			return;
-
-		this._gridItemMap[gridId]?.QueueRedraw();
 	}
 
 	/// <summary>

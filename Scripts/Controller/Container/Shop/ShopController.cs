@@ -18,20 +18,16 @@ public partial class ShopController : BaseContainerController
 	/// <param name="gridId"></param>
 	public override void GridHover(Vector2I gridId)
 	{
-		if (this.GetSystem<MovingItemSystem>().MovingItem == null)
+		var movingState = this.SendQuery(new GetMovingItemStateQuery());
+		if (!movingState.IsMoving)
 		{
-			var data = this.GetSystem<InventorySystem>().FindItemDataByGrid(ContainerName, gridId);
+			var data = this.SendQuery(new FindItemDataByGridQuery(ContainerName, gridId));
 			if (data != null)
-				this.GetSystem<ItemFocusSystem>().FocusItem(data, ContainerName);
+				this.SendCommand(new FocusItemCommand(data, ContainerName));
 			return;
 		}
 
-		var movingItemView = this.GetSystem<MovingItemSystem>().MovingItemView;
-		movingItemView.BaseSize = BaseSize;
-		movingItemView.StackNumColor = StackNumColor;
-		movingItemView.StackNumFont = StackNumFont;
-		movingItemView.StackNumFontSize = StackNumFontSize;
-		movingItemView.StackNumMargin = StackNumMargin;
+		RequestMovingItemDisplaySettings(true);
 	}
 
 	/// <summary>
@@ -40,7 +36,7 @@ public partial class ShopController : BaseContainerController
 	/// <param name="gridId"></param>
 	public override void GridLoseHover(Vector2I gridId)
 	{
-		this.GetSystem<ItemFocusSystem>().ItemLoseFocus();
+		this.SendCommand(new LoseItemFocusCommand());
 	}
 
 	public override void _Ready()
@@ -57,23 +53,26 @@ public partial class ShopController : BaseContainerController
 			return;
 		}
 
-		var ret = this.GetSystem<ShopSystem>().Regist(ContainerName, ContainerColumns, ContainerRows, true);
+		var ret = this.SendCommand(new RegisterShopCommand(ContainerName, ContainerColumns, ContainerRows, null, Goods));
 
 		if (Visible)
-			this.GetModel<GBIS_Model>().OpenedContainers.Add(ContainerName);
+			this.SendCommand(new SetContainerOpenedCommand(ContainerName, true));
 
 		ContainerColumns = ret.Columns;
 		ContainerRows = ret.Rows;
-
-		this.GetSystem<ShopSystem>().GetContainer(ContainerName).Clear();
-		this.GetSystem<ShopSystem>().LoadGoods(ContainerName, Goods);
 
 		MouseFilter = MouseFilterEnum.Pass;
 		InitGridContainer();
 		InitItemContainer();
 		InitGrids();
 
+		// 打开/关闭同一家商店、或读档后重新显示场景时，不能再次清空并铺货，
+		// 否则玩家已经买卖过的库存会被 Goods 的初始值重置。登记补给由 RegisterShopCommand 负责。
+		this.RegisterEvent<SigInvItemAddedEvent>(HandleItemAdded).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigInvItemRemovedEvent>(HandleItemRemoved).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigInvItemUpdatedEvent>(HandleItemUpdated).UnRegisterWhenNodeExitTree(this);
 		this.RegisterEvent<SigInvRefreshEvent>(e => Refresh()).UnRegisterWhenNodeExitTree(this);
+		this.RegisterEvent<SigShopRefreshEvent>(e => Refresh()).UnRegisterWhenNodeExitTree(this);
 
 		VisibilityChanged += OnVisibleChanged;
 

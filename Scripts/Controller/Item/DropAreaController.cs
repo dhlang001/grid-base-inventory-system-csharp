@@ -19,7 +19,9 @@ public partial class DropAreaController : Control, IController
 	{
 		if (!Engine.IsEditorHint())
 		{
-			this.GetSystem<MovingItemSystem>().DropAreaController = this;
+			// 丢弃区平时隐藏、不接收输入；只有真正拿起物品时才出现。
+			this.RegisterEvent<SigMovingItemStartedEvent>(e => Show()).UnRegisterWhenNodeExitTree(this);
+			this.RegisterEvent<SigMovingItemEndedEvent>(e => Hide()).UnRegisterWhenNodeExitTree(this);
 		}
 		MouseFilter = Control.MouseFilterEnum.Stop;
 		CallDeferred(MethodName.Resize);
@@ -40,13 +42,11 @@ public partial class DropAreaController : Control, IController
 
 	public override void _GuiInput(InputEvent @event)
 	{
-		if (@event.IsActionPressed(this.GetModel<GBIS_Model>().InputClick))
+		var input = this.SendQuery(new GetInputSettingsQuery());
+		if (@event.IsActionPressed(input.Click))
 		{
-			if (this.GetSystem<GBIS_System>().HasMovingItem() && this.GetSystem<MovingItemSystem>().MovingItem.CanDrop())
-			{
-				this.GetSystem<MovingItemSystem>().MovingItem.Drop();
-				this.GetSystem<MovingItemSystem>().ClearMovingItem();
-			}
+			// CanDrop 的判断、调用 Drop、结束拖拽都在 System 里完成。
+			this.SendCommand(new DropMovingItemCommand());
 		}
 	}
 }

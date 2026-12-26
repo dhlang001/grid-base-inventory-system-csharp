@@ -19,6 +19,8 @@ public partial class GBIS_Controller : Node, IController
 	public override void _Ready()
 	{
 		base._Ready();
-		this.GetModel<GBIS_Model>().GBIS_BaseNode = this;
+		// 拖拽跟随物品的显示归 Controller 管。由全局入口统一挂一份，
+		// 使用 GBIS 的场景（包括演示场景）不需要各自再摆节点。
+		AddChild(new MovingItemController { Name = nameof(MovingItemController) });
 	}
 }

@@ -1,64 +1,46 @@
-using Godot;
 using QFramework;
 
 namespace GridBaseInventorySystem;
 
 /// <summary>
-/// 物品焦点业务类
+/// 物品焦点规则：同一时间只提示一个物品；拖动中不显示提示；关闭所在容器或加载新存档时清掉提示。
 /// </summary>
 public partial class ItemFocusSystem : AbstractSystem
 {
-	/// <summary>
-	/// 当前焦点目标
-	/// </summary>
-	private ItemDataResource CurrentItemData { get; set; }
-	private string CurrentContainerName { get; set; } = "";
+	protected override void OnInit() { }
 
-	protected override void OnInit()
-	{
-
-	}
-
-	/// <summary>
-	/// 焦点物品
-	/// </summary>
-	/// <param name="itemData"></param>
-	/// <param name="containerName"></param>
 	public void FocusItem(ItemDataResource itemData, string containerName)
 	{
-		// 如果当前有移动物品，则不允许焦点切换
-		if (this.GetSystem<MovingItemSystem>().MovingItem != null)
+		if (itemData == null)
+		{
+			ItemLoseFocus();
+			return;
+		}
+		// 拖着东西时不显示物品提示。
+		if (this.GetModel<MovingItemModel>().IsMoving)
 			return;
 
-		// 如果焦点没有变化，直接返回
-		if (CurrentItemData == itemData && CurrentContainerName == containerName)
+		var model = this.GetModel<ItemFocusModel>();
+		if (ReferenceEquals(model.Item, itemData) && model.ContainerName == containerName)
 			return;
 
-		// 设置新焦点
-		CurrentItemData = itemData;
-		CurrentContainerName = containerName;
-		this.SendEvent<SigItemFocusedEvent>(new SigItemFocusedEvent() { itemData = itemData, containerName = CurrentContainerName });
+		model.Set(itemData, containerName);
+		this.SendEvent(new SigItemFocusedEvent() { itemData = itemData, containerName = containerName });
 	}
 
-	/// <summary>
-	/// 焦点丢失
-	/// </summary>
 	public void ItemLoseFocus()
 	{
-		if (CurrentItemData == null)
+		var model = this.GetModel<ItemFocusModel>();
+		if (model.Item == null)
 			return;
-		this.SendEvent<SigItemFocusLostEvent>(new SigItemFocusLostEvent() { itemData = (ItemDataResource)CurrentItemData.Duplicate() });
-		CurrentItemData = null;
-		CurrentContainerName = "";
+		var itemData = model.Item;
+		model.Clear();
+		this.SendEvent(new SigItemFocusLostEvent() { itemData = itemData });
 	}
 
-	/// <summary>
-	/// 窗口关闭时手动调用，防止关闭后提示信息一直存在
-	/// </summary>
-	/// <param name="containerName"></param>
 	public void LostByContainerClose(string containerName)
 	{
-		if (CurrentContainerName != containerName)
+		if (this.GetModel<ItemFocusModel>().ContainerName != containerName)
 			return;
 		ItemLoseFocus();
 	}

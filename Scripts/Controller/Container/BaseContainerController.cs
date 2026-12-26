@@ -198,25 +198,27 @@ public partial class BaseContainerController : Control, IController
 	public virtual void Refresh()
 	{
 		ClearInv();
-		ContainerDataResource containerData = this.GetSystem<InventorySystem>().GetContainer(ContainerName);
+		var containerData = this.SendQuery(new GetContainerQuery(ContainerName));
 		if (containerData == null)
-			containerData = this.GetSystem<ShopSystem>().GetContainer(ContainerName);
+			return;
 
 		var handledItem = new Godot.Collections.Dictionary<ItemDataResource, ItemController>();
 		foreach (var grid in _gridMap.Keys)
 		{
-			ItemDataResource itemData = null;
-			containerData.GridItemMap.TryGetValue(grid, out itemData);
+			var itemData = containerData.FindItemDataByGrid(grid);
 			if (itemData != null && !handledItem.ContainsKey(itemData))
 			{
-				var grids = containerData.ItemGridsMap[itemData];
+				var grids = containerData.FindGridsByItemData(itemData);
+				if (grids.Count == 0)
+					continue;
 				var item = DrawItem(itemData, grids[0]);
 				handledItem[itemData] = item;
 				_items.Add(item);
 				_itemGridsMap[item] = grids;
 				foreach (var g in grids)
 				{
-					_gridMap[g].Taken(g - grids[0]);
+					if (_gridMap.TryGetValue(g, out var gridView))
+						gridView.Taken(g - grids[0]);
 					_gridItemMap[g] = item;
 				}
 				continue;
@@ -250,15 +252,89 @@ public partial class BaseContainerController : Control, IController
 	{
 		if (IsVisibleInTree())
 		{
-			this.GetModel<GBIS_Model>().OpenedContainers.Add(ContainerName);
+			this.SendCommand(new SetContainerOpenedCommand(ContainerName, true));
 			// 需要等待GirdContainer处理完成，否则其下的所有grid没有position信息
 			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 			CallDeferred(MethodName.Refresh);
 		}
 		else
 		{
-			this.GetModel<GBIS_Model>().OpenedContainers.Remove(ContainerName);
+			this.SendCommand(new SetContainerOpenedCommand(ContainerName, false));
 		}
+	}
+
+	/// <summary>
+	/// 请求跟随鼠标的物品视图使用本容器的格子大小与堆叠数字样式（纯表现层事件）。
+	/// </summary>
+	protected void RequestMovingItemDisplaySettings(bool includeStackSettings)
+	{
+		this.GetArchitecture().SendEvent(new SigMovingItemDisplaySettingsEvent()
+		{
+			baseSize = BaseSize,
+			includeStackSettings = includeStackSettings,
+			stackNumFont = StackNumFont,
+			stackNumFontSize = StackNumFontSize,
+			stackNumMargin = StackNumMargin,
+			stackNumColor = StackNumColor,
+		});
+	}
+
+	/// <summary>
+	/// 容器里新增了物品：只在这个物品属于本容器、并且本视图当前可见时增量绘制。
+	/// 不可见时不补画，等再次显示由 Refresh 从 Model 全量重建，避免缓存与数据不一致。
+	/// </summary>
+	protected void HandleItemAdded(SigInvItemAddedEvent e)
+	{
+		if (e.invName != ContainerName || !IsVisibleInTree() || e.grids == null || e.grids.Count == 0)
+			return;
+		var item = DrawItem(e.itemData, e.grids[0]);
+		_items.Add(item);
+		_itemGridsMap[item] = e.grids;
+		foreach (var grid in e.grids)
+		{
+			if (_gridMap.TryGetValue(grid, out var gridView))
+				gridView.Taken(grid - e.grids[0]);
+			_gridItemMap[grid] = item;
+		}
+	}
+
+	/// <summary>
+	/// 容器里移除了物品：释放它占用的格子视图，并移除对应 ItemController。
+	/// </summary>
+	protected void HandleItemRemoved(SigInvItemRemovedEvent e)
+	{
+		if (e.invName != ContainerName || !IsVisibleInTree())
+			return;
+		for (int i = _items.Count - 1; i >= 0; i--)
+		{
+			var item = _items[i];
+			if (!ReferenceEquals(item.Data, e.itemData))
+				continue;
+			if (_itemGridsMap.TryGetValue(item, out var grids))
+			{
+				foreach (var grid in grids)
+				{
+					if (_gridMap.TryGetValue(grid, out var gridView))
+						gridView.Release();
+					_gridItemMap[grid] = null;
+				}
+			}
+			item.QueueFree();
+			_items.RemoveAt(i);
+			_itemGridsMap.Remove(item);
+			break;
+		}
+	}
+
+	/// <summary>
+	/// 物品自身数据变化（数量、Shader 参数等）：只让对应 ItemController 重绘。
+	/// </summary>
+	protected void HandleItemUpdated(SigInvItemUpdatedEvent e)
+	{
+		if (e.invName != ContainerName || !IsVisibleInTree())
+			return;
+		if (_gridItemMap.TryGetValue(e.gridId, out var itemView) && itemView != null)
+			itemView.QueueRedraw();
 	}
 
 	/// <summary>

@@ -5,183 +5,154 @@ using QFramework;
 namespace GridBaseInventorySystem;
 
 /// <summary>
-/// 装备槽业务类
+/// 装备槽规则：注册槽、穿戴、脱下、拿着装备拖动。
+/// 槽本身的 EquippedItem 仍在 EquipmentSlotDataResource 里，但何时允许修改由这里决定。
 /// </summary>
 public partial class EquipmentSystem : AbstractSystem
 {
-
-	protected override void OnInit()
-	{
-
-	}
+	protected override void OnInit() { }
 
 	/// <summary>
-	/// 保存所有装备槽数据
-	/// 注：可能需要重构到存档系统统一管理
+	/// 获取指定名称的装备槽。
 	/// </summary>
-	public void SaveData()
-	{
-		if (this.GetModel<EquipmentModel>().EquipmentSaveDataResource == null)
-		{
-			this.GetModel<EquipmentModel>().EquipmentSaveDataResource = new EquipmentSaveDataResource();
-		}
-		ResourceSaver.Save(this.GetModel<EquipmentModel>().EquipmentSaveDataResource, GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSavePath + GBIS_Const.Prefix_EquipmentSlotData + GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSaveName);
-	}
-
-	/// <summary>
-	/// 读取所有装备槽，会重新穿戴所有装备
-	/// 注：可能需要重构到存档系统统一管理
-	/// </summary>
-	public void LoadData()
-	{
-		foreach (var slotName in this.GetModel<EquipmentModel>().EquipmentSaveDataResource.SlotDataMap.Keys)
-		{
-			var itemData = this.GetModel<EquipmentModel>().EquipmentSaveDataResource.SlotDataMap[slotName].EquippedItem as EquipmentDataResource;
-			if (itemData != null)
-			{
-				itemData.Unequipped(slotName);
-			}
-		}
-
-		var saveRepository = ResourceLoader.Load<EquipmentSaveDataResource>(GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSavePath + GBIS_Const.Prefix_EquipmentSlotData + GameArchitecture.Interface.GetModel<GBIS_Model>().CurrentSaveName, default, ResourceLoader.CacheMode.Ignore);
-		if (saveRepository == null) return;
-		this.GetModel<EquipmentModel>().EquipmentSaveDataResource = saveRepository.DuplicateDeep() as EquipmentSaveDataResource;
-	}
-
-	/// <summary>
-	/// 获取指定名称的装备槽
-	/// </summary>
-	/// <param name="slotName"></param>
-	/// <returns></returns>
 	public EquipmentSlotDataResource GetSlot(string slotName)
 	{
 		return this.GetModel<EquipmentModel>().GetSlot(slotName);
 	}
 
 	/// <summary>
-	/// 注册装备槽，如果重名，则检测是否和已有的数据相符
-	/// 注意：如果装备槽不显示，大概率是注册返回失败了，请检查配置
+	/// 注册装备槽。重名时只检查类型配置是否与已存在的完全一致（含顺序）。
 	/// </summary>
-	/// <param name="slotName"></param>
-	/// <param name="avilableTypes"></param>
-	/// <returns></returns>
-	public bool RegistSlot(string slotName, Array<string> avilableTypes)
+	public bool RegisterSlot(string slotName, Array<string> avilableTypes)
 	{
-		var slotData = this.GetModel<EquipmentModel>().GetSlot(slotName);
-		if (slotData != null)
+		avilableTypes ??= new Array<string> { "ANY" };
+		var model = this.GetModel<EquipmentModel>();
+		var existing = model.GetSlot(slotName);
+		if (existing != null)
 		{
-			bool isSameAvilableTypes = avilableTypes.Count == slotData.AvilableTypes.Count;
-			if (isSameAvilableTypes)
+			if (avilableTypes.Count != existing.AvilableTypes.Count)
+				return false;
+			for (int i = 0; i < avilableTypes.Count; i++)
 			{
-				for (int i = 0; i < avilableTypes.Count; i++)
-				{
-					isSameAvilableTypes = avilableTypes[i] == slotData.AvilableTypes[i];
-					if (!isSameAvilableTypes)
-						break;
-				}
+				if (avilableTypes[i] != existing.AvilableTypes[i])
+					return false;
 			}
-			return isSameAvilableTypes;
+			return true;
 		}
-		else
-		{
-			return this.GetModel<EquipmentModel>().AddSlot(slotName, avilableTypes);
-		}
+		var newSlot = new EquipmentSlotDataResource();
+		newSlot.Init(slotName, avilableTypes);
+		model.SetSlot(slotName, newSlot);
+		return true;
 	}
 
 	/// <summary>
-	/// 尝试穿戴装备，如果成功，发射信号 sig_slot_item_equipped
+	/// 这个槽当前能否装备这个物品：槽必须存在且为空，物品必须是 EquipmentDataResource，
+	/// 槽的类型配置允许，并且物品自己的 TestNeed 通过。
 	/// </summary>
-	/// <param name="itemData"></param>
-	/// <returns></returns>
+	public bool IsItemAvilable(EquipmentSlotDataResource slot, ItemDataResource itemData)
+	{
+		if (slot == null || slot.EquippedItem != null)
+			return false;
+		if (itemData is not EquipmentDataResource equipment)
+			return false;
+		if (!slot.AvilableTypes.Contains("ANY") && !slot.AvilableTypes.Contains(itemData.Type))
+			return false;
+		return equipment.TestNeed(slot.SlotName);
+	}
+
+	/// <summary>
+	/// 尝试把物品穿到第一个已打开、且能装备它的空槽。
+	/// </summary>
 	public bool TryEquip(ItemDataResource itemData)
 	{
-		if (itemData == null)
+		if (itemData is not EquipmentDataResource)
 			return false;
-		var slot = this.GetModel<EquipmentModel>().TryEquip(itemData);
-		if (slot != null)
+		var openedSlots = this.GetModel<GBIS_Model>().OpenedEquipmentSlots;
+		foreach (var slotName in new Array<string>(openedSlots))
 		{
-			this.SendEvent<SigSlotItemEquippedEvent>(new SigSlotItemEquippedEvent() { slotName = slot.SlotName, itemData = itemData });
-			return true;
+			if (EquipTo(slotName, itemData))
+				return true;
 		}
 		return false;
 	}
 
 	/// <summary>
-	/// 尝试装备正在移动的物品，返回是否成功
+	/// 把物品穿到指定装备槽，成功后发 SigSlotItemEquippedEvent 并调用物品的 Equipped 钩子。
 	/// </summary>
-	/// <param name="slotName"></param>
-	/// <returns></returns>
-	public bool EquipMovingItem(string slotName)
-	{
-		if (EquipTo(slotName, this.GetSystem<MovingItemSystem>().MovingItem))
-		{
-			this.GetSystem<MovingItemSystem>().ClearMovingItem();
-			return true;
-		}
-		return false;
-	}
-
-	/// <summary>
-	/// 装备物品到指定的装备槽，成功后发射信号 sig_slot_item_equipped
-	/// </summary>
-	/// <param name="slotName"></param>
-	/// <param name="itemData"></param>
-	/// <returns></returns>
 	public bool EquipTo(string slotName, ItemDataResource itemData)
 	{
-		if (this.GetModel<EquipmentModel>().GetSlot(slotName).Equip(itemData))
-		{
-			this.SendEvent<SigSlotItemEquippedEvent>(new SigSlotItemEquippedEvent() { slotName = slotName, itemData = itemData });
-			return true;
-		}
-		return false;
+		var slot = GetSlot(slotName);
+		if (!IsItemAvilable(slot, itemData))
+			return false;
+		slot.EquippedItem = itemData;
+		((EquipmentDataResource)itemData).Equipped(slot.SlotName);
+		this.SendEvent(new SigSlotItemEquippedEvent() { slotName = slotName, itemData = itemData });
+		return true;
 	}
 
 	/// <summary>
-	/// 脱掉装备，成功后发射信号 sig_slot_item_unequipped
+	/// 把当前拖着的物品穿到指定装备槽，成功后结束拖拽。
 	/// </summary>
-	/// <param name="slotName"></param>
-	/// <returns></returns>
+	public bool EquipMovingItem(string slotName)
+	{
+		var movingItem = this.GetModel<MovingItemModel>().Item;
+		if (movingItem == null)
+			return false;
+		if (!EquipTo(slotName, movingItem))
+			return false;
+		this.GetSystem<MovingItemSystem>().ClearMovingItem();
+		return true;
+	}
+
+	/// <summary>
+	/// 脱掉装备：按已打开容器的逆序找第一个能放下的背包；都放不下就保持穿戴。
+	/// </summary>
 	public ItemDataResource Unequip(string slotName)
 	{
+		var slot = GetSlot(slotName);
+		var itemData = slot?.EquippedItem;
+		if (itemData == null || itemData is not EquipmentDataResource equipment)
+			return null;
+
+		var inventorySystem = this.GetSystem<InventorySystem>();
 		var openedContainers = new Array<string>(this.GetModel<GBIS_Model>().OpenedContainers);
-		// reverse iteration
+		// 原来的 GDScript 用 reverse() 弹出最后一个，这里等价为从最后一个往前走。
 		for (int i = openedContainers.Count - 1; i >= 0; i--)
 		{
 			var currentInventory = openedContainers[i];
 			if (!this.GetModel<GBIS_Model>().InventoryNames.Contains(currentInventory))
 				continue;
-			var itemData = GetSlot(slotName).EquippedItem;
-			if (itemData != null && this.GetSystem<InventorySystem>().AddItem(currentInventory, itemData))
-			{
-				this.GetModel<EquipmentModel>().GetSlot(slotName).Unequip();
-				this.SendEvent<SigSlotItemUnequippedEvent>(new SigSlotItemUnequippedEvent() { slotName = slotName, itemData = itemData });
-				return itemData;
-			}
+			if (!inventorySystem.AddItem(currentInventory, itemData))
+				continue;
+			equipment.Unequipped(slotName);
+			slot.EquippedItem = null;
+			this.SendEvent(new SigSlotItemUnequippedEvent() { slotName = slotName, itemData = itemData });
+			return itemData;
 		}
 		return null;
 	}
 
 	/// <summary>
-	/// 移动正在装备的物品，成功后发射信号 sig_slot_item_unequipped
+	/// 从装备槽把装备拿起来拖动（不经过背包，可直接放别的槽/背包/商店/丢弃区）。
 	/// </summary>
-	/// <param name="slotName"></param>
-	/// <param name="baseSize"></param>
-	public void MoveItem(string slotName, int baseSize)
+	public bool MoveItem(string slotName, int baseSize)
 	{
-		if (this.GetSystem<MovingItemSystem>().MovingItem != null)
+		var movingSystem = this.GetSystem<MovingItemSystem>();
+		if (movingSystem.IsMoving())
 		{
 			GD.PushError("Already had moving item.");
-			return;
+			return false;
 		}
-		var itemData = GetSlot(slotName).EquippedItem;
-		if (itemData != null)
-		{
-			if (this.GetModel<EquipmentModel>().GetSlot(slotName).Unequip() != null)
-			{
-				this.GetSystem<MovingItemSystem>().MoveItemByData(itemData, Vector2I.Zero, baseSize);
-				this.SendEvent<SigSlotItemUnequippedEvent>(new SigSlotItemUnequippedEvent() { slotName = slotName, itemData = itemData });
-			}
-		}
+		var slot = GetSlot(slotName);
+		var itemData = slot?.EquippedItem;
+		if (itemData == null || itemData is not EquipmentDataResource equipment)
+			return false;
+
+		equipment.Unequipped(slotName);
+		slot.EquippedItem = null;
+		if (!movingSystem.BeginMoving(itemData, Vector2I.Zero, baseSize))
+			return false;
+		this.SendEvent(new SigSlotItemUnequippedEvent() { slotName = slotName, itemData = itemData });
+		return true;
 	}
 }
