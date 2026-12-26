@@ -75,6 +75,12 @@ public partial class GBIS_System : AbstractSystem
 					oldEquipment.Unequipped(slot.SlotName);
 			}
 			equipmentModel.ReplaceSaveData(equipmentCopy);
+			// 新读入的装备是深复制出的新实例，重新调用 Equipped 让装备的加成/表现跟着读档恢复。
+			foreach (var slot in equipmentModel.SaveData.SlotDataMap.Values)
+			{
+				if (slot?.EquippedItem is EquipmentDataResource newEquipment)
+					newEquipment.Equipped(slot.SlotName);
+			}
 			loadedAny = true;
 		}
 

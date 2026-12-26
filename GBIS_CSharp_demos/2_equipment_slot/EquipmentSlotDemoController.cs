@@ -12,7 +12,6 @@ public partial class EquipmentSlotDemoController : Control, IController
 	[Export] public ColorRect Inventory { get; set; }
 	[Export] public ColorRect Character { get; set; }
 
-
 	#region QFramework基本
 
 	public IArchitecture GetArchitecture()
