@@ -58,7 +58,9 @@ public partial class ShopController : BaseContainerController
 		var ret = this.SendCommand(new RegisterShopCommand(ContainerName, ContainerColumns, ContainerRows, null, Goods));
 
 		if (Visible)
+		{
 			this.SendCommand(new SetContainerOpenedCommand(ContainerName, true));
+		}
 
 		ContainerColumns = ret.Columns;
 		ContainerRows = ret.Rows;

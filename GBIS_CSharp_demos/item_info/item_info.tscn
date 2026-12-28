@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://br4311shes2x7"]
 
-[ext_resource type="Script" uid="uid://bofklgbppvism" path="res://addons/grid-base-inventory-system-csharp/core/Controller/ItemInfoController.cs" id="1_bkodp"]
+[ext_resource type="Script" uid="uid://bofklgbppvism" path="res://GBIS_CSharp_demos/item_info/ItemInfoController.cs" id="1_bkodp"]
 
 [node name="ItemInfo" type="ColorRect" unique_id=1498172792 node_paths=PackedStringArray("item_name_label")]
 custom_minimum_size = Vector2(100, 30)

@@ -35,7 +35,6 @@ public partial class ContainerDataResource : Resource
 
 	public ContainerDataResource() { }
 
-	/// <summary>
 	public void Init(string containerName, int columns, int rows, Array<string> avilableTypes)
 	{
 		ContainerName = containerName;
