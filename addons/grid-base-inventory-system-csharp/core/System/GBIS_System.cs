@@ -5,7 +5,6 @@ namespace GridBaseInventorySystem;
 
 /// <summary>
 /// GBIS 的存档入口与全局刷新入口。具体容器/装备规则在各自的 System 中。
-/// 存档写到 user:// 而不是 res://，导出后的游戏才能正常保存。
 /// </summary>
 public partial class GBIS_System : AbstractSystem
 {

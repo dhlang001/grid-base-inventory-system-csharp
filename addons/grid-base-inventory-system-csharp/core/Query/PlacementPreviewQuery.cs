@@ -59,14 +59,26 @@ public class GetPlacementPreviewQuery : AbstractQuery<PlacementPreview>
 /// </summary>
 public class PlacementPreview
 {
-	/// <summary>物品左上角应落在哪个格子。</summary>
+
+	/// <summary>
+	/// 物品左上角应落在哪个格子。
+	/// </summary>
 	public Vector2I Origin { get; init; }
-	/// <summary>物品形状覆盖到、且容器真实存在的格子，用于画高亮。</summary>
+	/// <summary>
+	/// 物品形状覆盖到、且容器真实存在的格子，用于画高亮。
+	/// </summary>
 	public Array<Vector2I> Cells { get; init; } = new();
-	/// <summary>整件物品可以直接放到这个空位。</summary>
+	/// <summary>
+	/// 整件物品可以直接放到这个空位。
+	/// </summary>
 	public bool IsFreePlacement { get; init; }
-	/// <summary>点击的格子上有同名且未满的堆，可以堆叠。</summary>
+	/// <summary>
+	/// 点击的格子上有同名且未满的堆，可以堆叠。
+	/// </summary>
 	public bool CanStack { get; init; }
-	/// <summary>悬停显示绿色（否则红色）。</summary>
+	/// <summary>
+	/// 悬停显示绿色（否则红色）。
+	/// </summary>
 	public bool IsValid => IsFreePlacement || CanStack;
+
 }

@@ -12,7 +12,7 @@ Used QFramework
 
 ## 🖼️ Sample Screenshots  
 
-![Inventory System Example](Plugins/GBIS/screenshots/Snipaste_2025-07-06_16-32-34.png)  
+![Inventory System Example](GBIS_CSharp_demos/assets/screenshots/Snipaste_2025-07-06_16-32-34.png)  
 
 ## 🙏 Original Author
 - [bilibili: Java已死游戏当立](https://space.bilibili.com/3546831153793300)

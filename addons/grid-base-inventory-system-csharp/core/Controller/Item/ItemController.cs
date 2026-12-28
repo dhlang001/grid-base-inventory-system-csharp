@@ -71,6 +71,7 @@ public partial class ItemController : Control, IController
 		StackNumColor = stackNumColor == default ? Colors.Wheat : stackNumColor;
 		RecalculateSize();
 		MouseFilter = MouseFilterEnum.Ignore;
+		// 如果 material 不为空，则加上 material
 		if (data.Material != null)
 		{
 			Material = (ShaderMaterial)data.Material.Duplicate();
@@ -79,7 +80,9 @@ public partial class ItemController : Control, IController
 		{
 			var defaultMaterial = this.SendQuery(new GetDefaultItemMaterialQuery());
 			if (defaultMaterial != null)
+			{
 				Material = (ShaderMaterial)defaultMaterial.Duplicate();
+			}
 		}
 		data.SigRefresh += QueueRedraw;
 	}
@@ -148,7 +151,10 @@ public partial class ItemController : Control, IController
 	public override void _ExitTree()
 	{
 		if (Data != null)
+		{
 			Data.SigRefresh -= QueueRedraw;
+		}
+
 		base._ExitTree();
 	}
 }

@@ -24,10 +24,14 @@ public partial class ShopSystem : BaseContainerSystem
 			foreach (var good in goods)
 			{
 				if (good == null)
+				{
 					continue;
+				}
 				var goodCopy = good.Duplicate(true) as ItemDataResource;
 				if (goodCopy != null)
+				{
 					container.AddItem(goodCopy);
+				}
 			}
 		}
 		return container;
@@ -48,10 +52,14 @@ public partial class ShopSystem : BaseContainerSystem
 			foreach (var good in goods)
 			{
 				if (good == null)
+				{
 					continue;
+				}
 				var goodCopy = good.Duplicate(true) as ItemDataResource;
 				if (goodCopy != null)
+				{
 					container.AddItem(goodCopy);
+				}
 			}
 		}
 	}
@@ -66,17 +74,23 @@ public partial class ShopSystem : BaseContainerSystem
 	{
 		var shop = GetContainer(shopName);
 		if (shop == null)
+		{
 			return false;
+		}
 		var item = shop.FindItemDataByGrid(gridId);
 		if (item == null || !item.CanBuy())
+		{
 			return false;
+		}
 
 		var inventorySystem = this.GetSystem<InventorySystem>();
 		var inventoryNames = this.GetModel<GBIS_Model>().InventoryNames;
 		foreach (var targetInv in inventoryNames)
 		{
 			if (!inventorySystem.AddItem(targetInv, item))
+			{
 				continue;
+			}
 			item.Cost();
 			return true;
 		}
@@ -93,12 +107,18 @@ public partial class ShopSystem : BaseContainerSystem
 		var movingSystem = this.GetSystem<MovingItemSystem>();
 		var movingItem = this.GetModel<MovingItemModel>().Item;
 		if (movingItem == null)
+		{
 			return false;
+		}
 		var shop = GetContainer(shopName);
 		if (shop == null)
+		{
 			return false;
+		}
 		if (!movingItem.CanSell())
+		{
 			return false;
+		}
 
 		movingItem.Sold();
 		movingSystem.ClearMovingItem();
@@ -111,7 +131,9 @@ public partial class ShopSystem : BaseContainerSystem
 	public ContainerDataResource GetContainer(string containerName)
 	{
 		if (this.GetModel<GBIS_Model>().ShopNames.Contains(containerName))
+		{
 			return this.GetModel<ContainerModel>().GetContainer(containerName);
+		}
 		return null;
 	}
 

@@ -23,7 +23,14 @@ public class EquipmentModel : AbstractModel
 
 	public EquipmentSlotDataResource GetSlot(string slotName)
 	{
-		return SaveData.SlotDataMap.TryGetValue(slotName, out var data) ? data : null;
+		if (SaveData.SlotDataMap.TryGetValue(slotName, out var data))
+		{
+			return data;
+		}
+		else
+		{
+			return null;
+		}
 	}
 
 	public void SetSlot(string slotName, EquipmentSlotDataResource slot)
@@ -37,7 +44,10 @@ public class EquipmentModel : AbstractModel
 	public bool ReplaceSaveData(EquipmentSaveDataResource data)
 	{
 		if (data == null)
+		{
 			return false;
+		}
+
 		SaveData = data;
 		return true;
 	}

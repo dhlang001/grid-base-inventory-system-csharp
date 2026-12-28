@@ -249,8 +249,16 @@ public partial class BaseContainerController : Control, IController
 		return itemView;
 	}
 
+	/// <summary>
+	/// 格子高亮
+	/// </summary>
+	/// <param name="gridId"></param>
 	public virtual void GridHover(Vector2I gridId) { }
 
+	/// <summary>
+	/// 格子失去高亮
+	/// </summary>
+	/// <param name="gridId"></param>
 	public virtual void GridLoseHover(Vector2I gridId) { }
 
 	protected async void OnVisibleChanged()

@@ -51,7 +51,10 @@ public partial class InventoryController : BaseContainerController
 
 		// 拖拽中：悬停时先请求把跟随视图改成这里的格子大小与堆叠样式。
 		if (!isHover)
+		{
 			return;
+		}
+
 		RequestMovingItemDisplaySettings(true);
 
 		// 能不能空放、能不能堆叠由 Query 按当前 Model 计算；Controller 只负责涂颜色。
@@ -81,8 +84,12 @@ public partial class InventoryController : BaseContainerController
 	public void ChangeDataSource(string newContainerName)
 	{
 		bool wasVisible = IsVisibleInTree();
+
 		if (wasVisible)
+		{
 			this.SendCommand(new SetContainerOpenedCommand(ContainerName, false));
+		}
+
 		ClearPreview();
 		foreach (var child in GetChildren())
 		{
@@ -97,8 +104,12 @@ public partial class InventoryController : BaseContainerController
 		this.AvilableTypes = ret.AvilableTypes;
 		this.ContainerColumns = ret.Columns;
 		this.ContainerRows = ret.Rows;
+
 		if (wasVisible)
+		{
 			this.SendCommand(new SetContainerOpenedCommand(newContainerName, true));
+		}
+
 		this.InitGridContainer();
 		this.InitItemContainer();
 		this.InitGrids();
@@ -122,7 +133,9 @@ public partial class InventoryController : BaseContainerController
 		var ret = this.SendCommand(new RegisterContainerCommand(this.ContainerName, this.ContainerColumns, this.ContainerRows, this.AvilableTypes));
 
 		if (this.Visible)
+		{
 			this.SendCommand(new SetContainerOpenedCommand(this.ContainerName, true));
+		}
 
 		// 使用已注册的信息覆盖View设置
 		this.AvilableTypes = ret.AvilableTypes;
@@ -142,7 +155,9 @@ public partial class InventoryController : BaseContainerController
 		this.VisibilityChanged += OnVisibleChanged;
 
 		if (this.StackNumFont == null)
+		{
 			this.StackNumFont = GetThemeFont("font");
+		}
 
 		CallDeferred(MethodName.Refresh);
 	}

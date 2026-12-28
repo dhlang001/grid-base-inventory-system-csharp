@@ -38,15 +38,23 @@ public partial class ContainerModel : AbstractModel
 	public bool ReplaceSaveData(ContainerSaveDataResource data)
 	{
 		if (data == null)
+		{
 			return false;
+		}
+
 		SaveData = data;
 		return true;
 	}
 
 	public Array<string> GetQuickMoveRelations(string containerName)
 	{
-		return SaveData.QuickMoveRelationsMap.TryGetValue(containerName, out var relations)
-			? relations
-			: new Array<string>();
+		if (SaveData.QuickMoveRelationsMap.TryGetValue(containerName, out var relations))
+		{
+			return relations;
+		}
+		else
+		{
+			return new Array<string>();
+		}
 	}
 }

@@ -14,6 +14,7 @@ public partial class ContainerSaveDataResource : Resource
 	/// 所有背包数据
 	/// </summary>
 	[Export] public Godot.Collections.Dictionary<string, ContainerDataResource> ContainerDataMap { get; set; } = new();
+
 	/// <summary>
 	/// 所有背包的快速移动关系
 	/// </summary>
